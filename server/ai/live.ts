@@ -116,6 +116,9 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
     } catch {
       return
     }
+    if (msg?.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
+      send({ type: 'transcript', who: 'user', text: msg.text.trim().slice(0, 500) })
+    }
     if (session) forward(session, msg)
     else if (pending.length < 50) pending.push(msg)
   })

@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai'
+import { GoogleGenAI, ThinkingLevel } from '@google/genai'
 import { textPersona } from './persona.ts'
 import { logChat, promptFacts, recentChat, type PetRow } from '../pet/store.ts'
 
@@ -22,7 +22,7 @@ export async function chatWithPet(p: PetRow, message: string): Promise<string> {
   const res = await genai().models.generateContent({
     model: CHAT_MODEL,
     contents,
-    config: { systemInstruction: textPersona(view, trait), maxOutputTokens: 400, temperature: 1 },
+    config: { systemInstruction: textPersona(view, trait), maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
   })
   const reply = (res.text ?? '').trim()
   if (!reply) throw new Error('Empty reply from model')
