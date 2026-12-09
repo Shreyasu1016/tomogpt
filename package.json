@@ -13,7 +13,7 @@
     "start": "tsx server/index.ts",
     "migrate": "tsx --env-file-if-exists=.env server/db/migrate.ts",
     "seed": "tsx --env-file-if-exists=.env server/db/seed.ts",
-    "test": "vitest run",
+    "test": "vitest run --pool=threads server",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
