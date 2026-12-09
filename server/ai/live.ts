@@ -1,0 +1,235 @@
+import type { IncomingMessage } from 'node:http'
+import { FunctionResponseScheduling, Modality, Type, type LiveServerMessage, type Session, type Tool } from '@google/genai'
+import { WebSocket, WebSocketServer } from 'ws'
+import type { ClientMsg, ServerMsg } from '../../shared/types.ts'
+import { tokenFromCookieHeader, userFromToken } from '../auth.ts'
+import { normalizeMeal } from '../pet/logic.ts'
+import { eat, petForUser, promptFacts } from '../pet/store.ts'
+import { livePersona } from './persona.ts'
+import { genai } from './chat.ts'
+
+export const LIVE_MODEL = process.env.LIVE_MODEL || 'gemini-3.8-live'
+const MAX_SESSION_MS = 10 * 60_000
+const MAX_FRAME_B64 = 400_000
+const MAX_AUDIO_BYTES = 64_000
+const TRICKS = ['dance', 'spin', 'jump'] as const
+
+const tools: Tool[] = [
+  {
+    functionDeclarations: [
+      {
+        name: 'eat_object',
+        description:
+          'Eat the real object the owner is offering on camera. Call once per offered object, after deciding yum or yuck.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            item: { type: Type.STRING, description: 'Short name of the object, e.g. "steel spoon", "Parle-G biscuit"' },
+            category: {
+              type: Type.STRING,
+              enum: ['food', 'metal', 'paper', 'electronics', 'cloth', 'plastic', 'glass', 'other'],
+              description: 'What the object is mainly made of',
+            },
+            color: { type: Type.STRING, description: 'Main real color of the object as a hex code like #b8bcc2' },
+            verdict: { type: Type.STRING, enum: ['yum', 'yuck'], description: 'Whether you like it and eat it' },
+          },
+          required: ['item', 'category', 'color', 'verdict'],
+        },
+      },
+      {
+        name: 'do_trick',
+        description: 'Do a happy physical trick on screen.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: { trick: { type: Type.STRING, enum: [...TRICKS] } },
+          required: ['trick'],
+        },
+      },
+    ],
+  },
+]
+
+const active = new Map<number, WebSocket>()
+
+export function attachLive(server: { on(event: 'upgrade', cb: (req: IncomingMessage, socket: any, head: Buffer) => void): unknown }) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1_000_000 })
+  server.on('upgrade', async (req, socket, head) => {
+    const path = (req.url ?? '').split('?')[0]
+    if (path !== '/api/live') return socket.destroy()
+    const origin = req.headers.origin
+    if (origin && req.headers.host && new URL(origin).host !== req.headers.host) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
+      return socket.destroy()
+    }
+    const user = await userFromToken(tokenFromCookieHeader(req.headers.cookie)).catch(() => null)
+    if (!user) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n')
+      return socket.destroy()
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => void runSession(ws, user))
+  })
+}
+
+async function runSession(ws: WebSocket, user: { id: number; username: string }) {
+  const send = (m: ServerMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m))
+  const fail = (message: string) => {
+    send({ type: 'error', message })
+    ws.close(1011, message.slice(0, 100))
+  }
+
+  // One live session per user: a new tab replaces the old one.
+  active.get(user.id)?.close(4000, 'Opened in another tab')
+  active.set(user.id, ws)
+
+  let session: Session | null = null
+  let closed = false
+  const lastEaten = new Map<string, number>()
+
+  const cleanup = () => {
+    if (closed) return
+    closed = true
+    clearTimeout(timer)
+    if (active.get(user.id) === ws) active.delete(user.id)
+    try {
+      session?.close()
+    } catch {}
+    if (ws.readyState === WebSocket.OPEN) ws.close(1000)
+  }
+  const timer = setTimeout(() => {
+    send({ type: 'error', message: 'Live sessions last 10 minutes. Tap Go live to start again.' })
+    cleanup()
+  }, MAX_SESSION_MS)
+  ws.on('close', cleanup)
+  ws.on('error', cleanup)
+
+  // Buffer anything the browser sends before Gemini is ready.
+  const pending: (Buffer | ClientMsg)[] = []
+  ws.on('message', (data, isBinary) => {
+    if (isBinary) {
+      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer)
+      if (buf.length === 0 || buf.length > MAX_AUDIO_BYTES) return
+      return session ? forwardAudio(session, buf) : pending.length < 50 && pending.push(buf)
+    }
+    let msg: ClientMsg
+    try {
+      msg = JSON.parse(data.toString())
+    } catch {
+      return
+    }
+    if (session) forward(session, msg)
+    else if (pending.length < 50) pending.push(msg)
+  })
+
+  const pet = await petForUser(user.id).catch(() => null)
+  if (!pet) return fail('No pet found.')
+  if (!pet.hatched_at) return fail('Hatch your egg first.')
+
+  try {
+    const { view, trait } = await promptFacts(pet)
+    session = await genai().live.connect({
+      model: LIVE_MODEL,
+      config: {
+        responseModalities: [Modality.AUDIO],
+        systemInstruction: livePersona(view, trait),
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.LIVE_VOICE || 'Puck' } } },
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+        contextWindowCompression: { slidingWindow: {} },
+        tools,
+      },
+      callbacks: {
+        onmessage: (m: LiveServerMessage) => void onGemini(m),
+        onerror: (e: unknown) => {
+          console.error('[live] gemini error', e)
+          fail('The pet lost its connection. Tap Go live to try again.')
+        },
+        onclose: (e: { code?: number; reason?: string }) => {
+          if (!closed) {
+            console.warn('[live] gemini closed', e?.code, e?.reason)
+            send({ type: 'error', message: 'Live session ended. Tap Go live to start again.' })
+            cleanup()
+          }
+        },
+      },
+    })
+  } catch (e) {
+    console.error('[live] connect failed', e)
+    return fail('Could not reach the pet brain. Try again in a moment.')
+  }
+  if (closed) {
+    session.close()
+    return
+  }
+  console.log(`[live] session open user=${user.username} model=${LIVE_MODEL}`)
+  send({ type: 'ready' })
+  // Ask it to greet first so the judge hears the pet straight away.
+  session.sendRealtimeInput({ text: '(Your owner just opened the live view. Greet them.)' })
+  for (const p of pending.splice(0)) Buffer.isBuffer(p) ? forwardAudio(session, p) : forward(session, p)
+
+  async function onGemini(m: LiveServerMessage) {
+    const sc = m.serverContent
+    if (sc) {
+      if (sc.interrupted) send({ type: 'interrupted' })
+      for (const part of sc.modelTurn?.parts ?? []) {
+        const b64 = part.inlineData?.data
+        if (b64 && ws.readyState === WebSocket.OPEN) ws.send(Buffer.from(b64, 'base64'), { binary: true })
+      }
+      if (sc.inputTranscription?.text) send({ type: 'transcript', who: 'user', text: sc.inputTranscription.text })
+      if (sc.outputTranscription?.text) send({ type: 'transcript', who: 'pet', text: sc.outputTranscription.text })
+      if (sc.turnComplete) send({ type: 'turn_complete' })
+    }
+    if (m.goAway) send({ type: 'error', message: 'Live session is ending soon. Tap Go live again to keep talking.' })
+    if (m.toolCall?.functionCalls?.length && session) {
+      const functionResponses = []
+      for (const fc of m.toolCall.functionCalls) {
+        functionResponses.push({ id: fc.id, name: fc.name, response: await runTool(fc.name ?? '', fc.args ?? {}) })
+      }
+      if (!closed) session.sendToolResponse({ functionResponses: functionResponses.map((r) => ({ ...r, scheduling: FunctionResponseScheduling.WHEN_IDLE })) })
+    }
+  }
+
+  async function runTool(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    try {
+      if (name === 'eat_object') {
+        const meal = normalizeMeal(args)
+        const key = meal.item.toLowerCase()
+        const now = Date.now()
+        if ((lastEaten.get(key) ?? 0) > now - 8000) return { result: 'You just ate that. Wait for the owner to offer something new.' }
+        lastEaten.set(key, now)
+        const res = await eat(user.id, meal)
+        send({ type: 'pet', pet: res.pet, emote: meal.verdict === 'yum' ? 'eat' : 'yuck', meal: res.meal })
+        const part = res.pet.parts.find((p) => p.category === meal.category)
+        return {
+          result: meal.verdict === 'yum' ? `Ate the ${meal.item}.` : `Spat out the ${meal.item}.`,
+          grewPart: meal.verdict === 'yum' && part ? `${part.slot} (now size ${part.count})` : null,
+          stats: res.pet.stats,
+          stage: res.pet.stage,
+        }
+      }
+      if (name === 'do_trick') {
+        const trick = TRICKS.find((t) => t === args.trick) ?? 'dance'
+        const p = await petForUser(user.id)
+        if (p) send({ type: 'pet', pet: (await promptFacts(p)).view, emote: trick })
+        return { result: `Did a ${trick}.` }
+      }
+      return { error: `Unknown tool ${name}` }
+    } catch (e) {
+      console.error('[live] tool failed', name, e)
+      return { error: 'That did not work. Tell the owner something went wrong.' }
+    }
+  }
+}
+
+function forwardAudio(session: Session, buf: Buffer) {
+  session.sendRealtimeInput({ audio: { data: buf.toString('base64'), mimeType: 'audio/pcm;rate=16000' } })
+}
+
+function forward(session: Session, msg: ClientMsg) {
+  if (msg.type === 'frame' && typeof msg.data === 'string' && msg.data.length < MAX_FRAME_B64) {
+    session.sendRealtimeInput({ video: { data: msg.data, mimeType: 'image/jpeg' } })
+  } else if (msg.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
+    session.sendRealtimeInput({ text: msg.text.trim().slice(0, 500) })
+  } else if (msg.type === 'mic_end') {
+    session.sendRealtimeInput({ audioStreamEnd: true })
+  }
+}
