@@ -6,7 +6,7 @@ import { tokenFromCookieHeader, userFromToken } from '../auth.ts'
 import { normalizeMeal } from '../pet/logic.ts'
 import { eat, petForUser, promptFacts } from '../pet/store.ts'
 import { livePersona } from './persona.ts'
-import { genai } from './chat.ts'
+import { genai, safeErr } from './chat.ts'
 
 export const LIVE_MODEL = process.env.LIVE_MODEL || 'gemini-3.8-live'
 const MAX_SESSION_MS = 10 * 60_000
@@ -116,6 +116,9 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
     } catch {
       return
     }
+    if (msg?.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
+      send({ type: 'transcript', who: 'user', text: msg.text.trim().slice(0, 500) })
+    }
     if (session) forward(session, msg)
     else if (pending.length < 50) pending.push(msg)
   })
@@ -140,7 +143,7 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
       callbacks: {
         onmessage: (m: LiveServerMessage) => void onGemini(m),
         onerror: (e: unknown) => {
-          console.error('[live] gemini error', e)
+          console.error('[live] gemini error', safeErr((e as { error?: unknown })?.error ?? e))
           fail('The pet lost its connection. Tap Go live to try again.')
         },
         onclose: (e: { code?: number; reason?: string }) => {
@@ -153,7 +156,7 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
       },
     })
   } catch (e) {
-    console.error('[live] connect failed', e)
+    console.error('[live] connect failed', safeErr(e))
     return fail('Could not reach the pet brain. Try again in a moment.')
   }
   if (closed) {
@@ -214,7 +217,7 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
       }
       return { error: `Unknown tool ${name}` }
     } catch (e) {
-      console.error('[live] tool failed', name, e)
+      console.error('[live] tool failed', name, safeErr(e))
       return { error: 'That did not work. Tell the owner something went wrong.' }
     }
   }

@@ -120,7 +120,7 @@ export function normalizeMeal(args: Record<string, unknown>): { item: string; ca
 
 export function stageFor(hatched: boolean, yumMeals: number, careCount: number): Stage {
   if (!hatched) return 'egg'
-  const xp = yumMeals * 2 + Math.min(careCount, 20)
+  const xp = yumMeals * 2 + Math.min(careCount, 12)
   if (xp >= 20) return 'mech'
   if (xp >= 8) return 'bot'
   return 'bitling'
