@@ -50,8 +50,8 @@ function drawScreen(c: HTMLCanvasElement, t: number) {
   const W = c.width
   const H = c.height
   const bg = g.createLinearGradient(0, 0, W, H)
-  bg.addColorStop(0, '#120a06')
-  bg.addColorStop(1, '#06141a')
+  bg.addColorStop(0, '#130f2b')
+  bg.addColorStop(1, '#061c22')
   g.fillStyle = bg
   g.fillRect(0, 0, W, H)
   // static noise
@@ -63,24 +63,24 @@ function drawScreen(c: HTMLCanvasElement, t: number) {
   // rolling band
   const by = ((t * 60) % (H + 80)) - 40
   const band = g.createLinearGradient(0, by - 30, 0, by + 30)
-  band.addColorStop(0, 'rgba(255,122,26,0)')
-  band.addColorStop(0.5, 'rgba(255,122,26,0.12)')
-  band.addColorStop(1, 'rgba(255,122,26,0)')
+  band.addColorStop(0, 'rgba(255,191,135,0)')
+  band.addColorStop(0.5, 'rgba(255,191,135,0.14)')
+  band.addColorStop(1, 'rgba(255,191,135,0)')
   g.fillStyle = band
   g.fillRect(0, by - 30, W, 60)
   // text
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   const font = '"SF Pro Display", "Inter", system-ui, sans-serif'
-  g.shadowColor = '#ff7a1a'
+  g.shadowColor = '#ffbf87'
   g.shadowBlur = 24
   g.fillStyle = '#ffe9d4'
   g.font = `800 86px ${font}`
-  g.fillText('GO LIVE', W / 2, H / 2 - 12)
+  g.fillText('TUNE IN', W / 2, H / 2 - 12)
   g.shadowBlur = 0
   g.font = `600 20px ${font}`
-  g.fillStyle = 'rgba(59,226,255,0.9)'
-  g.fillText('Hold scrap up to the camera. I will eat it.', W / 2, H / 2 + 52)
+  g.fillStyle = 'rgba(143,245,207,0.92)'
+  g.fillText('Hold a small object to the camera. I will taste its signal.', W / 2, H / 2 + 52)
   // REC dot
   const on = Math.floor(t * 1.4) % 2 === 0
   g.fillStyle = on ? '#ff3b2f' : 'rgba(255,59,47,0.25)'
@@ -90,7 +90,7 @@ function drawScreen(c: HTMLCanvasElement, t: number) {
   g.font = `700 16px ui-monospace, "SF Mono", monospace`
   g.fillStyle = '#f3e6cf'
   g.textAlign = 'left'
-  g.fillText('OFF AIR', 50, 31)
+  g.fillText('QUIET ROOM', 50, 31)
   // scanlines
   g.fillStyle = 'rgba(0,0,0,0.22)'
   for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1)
@@ -184,7 +184,7 @@ function makeBallTexture() {
   c.width = 128
   c.height = 64
   const g = c.getContext('2d')!
-  const cols = ['#ff5d8f', '#f3e6cf', '#3be2ff', '#f3e6cf']
+  const cols = ['#b79cff', '#f6ead4', '#8ff5cf', '#ffbf87']
   for (let i = 0; i < 8; i++) {
     g.fillStyle = cols[i % 4]
     g.fillRect(i * 16, 0, 16, 64)
@@ -215,26 +215,26 @@ function PlayBall({ rm }: { rm: boolean }) {
   )
 }
 
-// ---------- hall of bots statues ----------
+// ---------- Listening Sky constellation figures ----------
 const STAGE_H: Record<string, number> = { egg: 0.75, bitling: 0.8, bot: 1, mech: 1.12 }
 
 function Statue({ row, spot }: { row: LeaderboardRow; spot: (typeof PODIUM.spots)[number] }) {
   const geo = useMemo(() => {
     const m = new Merge()
-    const cols = row.parts.map((p) => safeColor(p.color, '#c4ad8f'))
-    const body = cols[0] ?? '#c4ad8f'
-    const head = cols[1] ?? '#b39b7d'
+    const cols = row.parts.map((p) => safeColor(p.color, '#f6ead4'))
+    const body = cols[0] ?? '#f6ead4'
+    const head = cols[1] ?? '#d9c8ff'
     const acc = cols[2] ?? PALETTE.orange
     const s = STAGE_H[row.stage] ?? 1
     if (row.stage === 'egg') {
       m.add(new THREE.SphereGeometry(0.42, 16, 12), body, [0, 0.5, 0], [0, 0, 0], [1, 1.3, 1])
     } else {
-      m.box('#24201c', [0, 0.12 * s, 0], [0.8 * s, 0.24 * s, 0.5 * s])
+      m.box('#182042', [0, 0.12 * s, 0], [0.8 * s, 0.24 * s, 0.5 * s])
       m.add(new THREE.BoxGeometry(1, 1, 1), body, [0, 0.55 * s, 0], [0, 0, 0], [0.72 * s, 0.6 * s, 0.52 * s])
       m.box(acc, [-0.42 * s, 0.6 * s, 0], [0.1 * s, 0.34 * s, 0.14 * s])
       m.box(acc, [0.42 * s, 0.6 * s, 0], [0.1 * s, 0.34 * s, 0.14 * s])
       m.box(head, [0, 1.12 * s, 0], [0.62 * s, 0.46 * s, 0.5 * s])
-      m.box('#0b1416', [0, 1.13 * s, 0.252 * s], [0.48 * s, 0.24 * s, 0.01])
+      m.box('#081126', [0, 1.13 * s, 0.252 * s], [0.48 * s, 0.24 * s, 0.01])
       m.add(cylGeo(6), acc, [0.16 * s, 1.5 * s, 0], [0, 0, 0], [0.025 * s, 0.32 * s, 0.025 * s])
       m.add(new THREE.SphereGeometry(0.07 * s, 8, 6), acc, [0.16 * s, 1.68 * s, 0])
     }

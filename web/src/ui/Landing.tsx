@@ -3,9 +3,9 @@ import { api, ApiError, passwordError, usernameError, type User } from '../api'
 import { Logo } from './common'
 
 const STEPS = [
-  { n: '01', title: 'Hatch', body: 'Crack open a scrap egg and name your bot.' },
-  { n: '02', title: 'Feed it real junk on camera', body: 'Go live, hold up a biscuit or a spoon, ask if it wants to eat.' },
-  { n: '03', title: 'It becomes what it eats', body: 'Every meal grows a part in that thing’s color and shapes its personality.' },
+  { n: '01', title: 'Hatch a signal cocoon', body: 'Name a tiny Voltbit and help its first frequency bloom.' },
+  { n: '02', title: 'Offer objects on camera', body: 'Wake the signal, hold up a moon-bean, button or spoon, and ask what it tastes like.' },
+  { n: '03', title: 'Watch its signal change', body: 'Every tasted object leaves color, shape and personality in the Voltbit’s glow.' },
 ]
 
 /** Overlay for the logged-out world: pitch, auth and steps on the left over a scrim. */
@@ -18,24 +18,24 @@ export default function Landing({ onAuthed }: { onAuthed: (u: User) => void }) {
         <header className="flex items-center justify-between">
           <Logo />
           <a href="#/leaderboard" className="link btn btn-ghost !min-h-10 !px-3.5 text-[14px] md:hidden">
-            Leaderboard
+            The Listening Sky
           </a>
         </header>
 
         <div className="mt-8 md:mt-14">
           <div className="flex items-center gap-3">
             <span className="hazard h-2.5 w-10 rounded-[3px]" aria-hidden="true" />
-            <p className="eyebrow">RoboFiesta · TomoGPTchi</p>
+            <p className="eyebrow">TOMO · a Voltbit radio room</p>
           </div>
           <h1 className="font-display mt-4 text-[40px] leading-[1.02] font-extrabold text-balance md:text-[56px]">
-            Feed it junk.
+            A tiny signal creature
             <br />
-            <span className="text-orange">It becomes</span>
+            <span className="text-orange">hums softly</span>
             <br />
-            what it eats.
+            in the radio room.
           </h1>
           <p className="mt-4 max-w-[38ch] text-[17px] text-muted">
-            A robot pet you feed with real junk you show it on camera, and what you feed it becomes who it is.
+            TOMO is a quiet-care creature game: feed moon-bean snacks, catch sunbeams, chase static, and speak to your Voltbit through a live camera signal.
           </p>
         </div>
 
@@ -53,7 +53,7 @@ export default function Landing({ onAuthed }: { onAuthed: (u: User) => void }) {
         </ol>
 
         <a href="#/leaderboard" className="link mt-6 hidden items-center gap-2 self-start text-[14px] font-medium text-muted md:inline-flex">
-          See the happiest bots in the yard
+          See the brightest signals in The Listening Sky
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2 8h11M9 3.5L13.5 8 9 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -114,6 +114,16 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
     setServerError(null)
     setPending('demo')
     try {
+      try {
+        // Future backend account. Try it first so the button keeps working after integration.
+        const res = await api.login('demo@tomo.app', 'TomoDemo123!')
+        onAuthed(res.user)
+        return
+      } catch (first) {
+        const status = (first as ApiError).status
+        if (![400, 401, 404].includes(status)) throw first
+      }
+      // Current backend demo account, kept as a compatibility fallback until the backend branch lands.
       const res = await api.login('demo', 'kabaadi123')
       onAuthed(res.user)
     } catch (err) {
@@ -130,7 +140,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
 
   return (
     <section aria-label="Sign in" className="panel rivets bg-panel/95 p-5 backdrop-blur sm:p-6">
-      <div role="tablist" aria-label="Account" className="grid grid-cols-2 gap-1 rounded-xl bg-[#12100d] p-1">
+      <div role="tablist" aria-label="Account" className="grid grid-cols-2 gap-1 rounded-xl bg-[#0b132b] p-1">
         {(['signup', 'login'] as const).map((m) => (
           <button
             key={m}
@@ -152,7 +162,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
               mode === m ? 'bg-panel-3 text-ink' : 'text-muted'
             }`}
           >
-            {m === 'signup' ? 'New bot' : 'Log in'}
+            {m === 'signup' ? 'New Voltbit' : 'Log in'}
           </button>
         ))}
       </div>
@@ -182,7 +192,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
             onBlur={() => setTouched((t) => ({ ...t, u: true }))}
             aria-invalid={!!showU}
             aria-describedby={`${id}-u-msg`}
-            placeholder="scrap_master"
+            placeholder="night_listener"
           />
           <p id={`${id}-u-msg`} className={`mt-1.5 text-[13px] ${showU ? 'text-danger' : 'text-dim'}`}>
             {showU || (mode === 'signup' ? '3 to 20 characters: a-z, 0-9, _' : ' ')}
@@ -219,7 +229,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
           {pending === 'form' ? (
             <span className="spinner !border-black/20 !border-t-black/70" aria-hidden="true" />
           ) : null}
-          {mode === 'signup' ? 'Create account & get egg' : 'Log in'}
+          {mode === 'signup' ? 'Create account & tune in' : 'Log in'}
         </button>
       </form>
 
@@ -231,9 +241,9 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
 
       <button type="button" className="btn btn-ghost w-full" onClick={demo} disabled={pending !== null} aria-busy={pending === 'demo'}>
         {pending === 'demo' && <span className="spinner" aria-hidden="true" />}
-        Try the demo bot
+        Try the demo room
       </button>
-      <p className="mt-2 text-center text-[13px] text-dim">No sign-up. Logs in as the shared demo account.</p>
+      <p className="mt-2 text-center text-[13px] text-dim">No sign-up. Uses the shared demo account when the backend is available.</p>
     </section>
   )
 }

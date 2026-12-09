@@ -3,17 +3,17 @@ import type { Emote, LeaderboardRow, PetView, PickupKind, ZoneId } from '@shared
 export type { PickupKind, ZoneId }
 
 export const ZONE_LABEL: Record<ZoneId, string> = {
-  snack: 'Snack heap',
-  charge: 'Charging dock',
-  play: 'Play pad',
-  live: 'Live screen',
-  leaderboard: 'Hall of bots',
+  snack: 'Moon-bean nook',
+  charge: 'Sunbeam window',
+  play: 'Static-chase floor',
+  live: 'Signal microphone',
+  leaderboard: 'The Listening Sky',
 }
 
 export interface WorldProps {
-  /** landing: slow cinematic camera over the yard, no controls. play: the user drives the bot. */
+  /** landing: slow cinematic camera over the radio room, no controls. play: the user drives the bot. */
   mode: 'landing' | 'play'
-  /** null while loading. In landing mode a null pet shows a generic idle bot. stage 'egg' = egg in the yard, no driving. */
+  /** null while loading. In landing mode a null pet shows a generic idle bot. stage 'egg' = egg in the radio room, no driving. */
   pet: PetView | null
   /** Play once each time `at` changes. */
   emote: { kind: Emote; at: number; color?: string } | null
@@ -21,7 +21,7 @@ export interface WorldProps {
   levelRef?: MutableRefObject<number>
   /** User's mic is open. */
   listening?: boolean
-  /** Top bots, shown as small statues at the Hall of bots. */
+  /** Top bots, shown as small statues at the The Listening Sky. */
   leaderboard?: LeaderboardRow[]
   /** Live camera element. When set and playing, the Live screen billboard shows it as a video texture. */
   videoEl?: HTMLVideoElement | null
@@ -35,7 +35,7 @@ export interface WorldProps {
   onInteract?: (zone: ZoneId) => void
   /** User clicked/tapped the bot itself. */
   onPoke?: () => void
-  /** The bot drove over a glowing scrap pickup (the World spawns and respawns them itself). */
+  /** The bot drove over a glowing signal pickup (the World spawns and respawns them itself). */
   onPickup?: (kind: PickupKind) => void
   /** Turn off keyboard driving while the user types in an overlay input. */
   controlsEnabled?: boolean

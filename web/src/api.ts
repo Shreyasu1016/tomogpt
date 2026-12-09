@@ -1,4 +1,5 @@
-import type { CareAction, Emote, LeaderboardRow, PetView, PickupKind } from '@shared/types'
+import type { Emote, LeaderboardRow, PetView, PickupKind } from '@shared/types'
+import type { TomoCareAction } from './tomo'
 
 export interface User {
   username: string
@@ -33,7 +34,7 @@ async function request<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, "Can't reach the workshop. Check your connection.")
+    throw new ApiError(0, "Can't reach the radio room. Check your connection.")
   }
   let data: unknown = null
   try {
@@ -47,7 +48,7 @@ async function request<T>(
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
         ? data.error
         : res.status >= 500
-          ? 'The workshop server hit a snag. Try again.'
+          ? 'The radio room server hit a snag. Try again.'
           : `Request failed (${res.status})`
     throw new ApiError(res.status, msg)
   }
@@ -64,7 +65,7 @@ export const api = {
   pet: () => request<{ pet: PetView }>('GET', '/api/pet', undefined, { authed: true }),
   hatch: (name: string) =>
     request<{ pet: PetView; emote: 'hatch' }>('POST', '/api/pet/hatch', { name }, { authed: true }),
-  care: (action: CareAction) =>
+  care: (action: TomoCareAction) =>
     request<{ pet: PetView; emote: Emote }>('POST', '/api/pet/care', { action }, { authed: true }),
   timeskip: (hours: number) =>
     request<{ pet: PetView }>('POST', '/api/pet/timeskip', { hours }, { authed: true }),

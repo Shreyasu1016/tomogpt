@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Html, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
@@ -9,7 +9,6 @@ import { makeBlobTexture, rng } from './art'
 import {
   BOT_R, FACE, LAMPS, NEST_R, OBSTACLES, PALETTE, STANDS, YARD_R, ZONES, ZONE_BY_ID, ZONE_ENTER, ZONE_EXIT, isFreeSpot,
 } from './layout'
-import Models, { OCCLUDERS } from './Models'
 import type { PickupKind, WorldProps, ZoneId } from './types'
 import { ZONE_LABEL } from './types'
 import Yard, { FOG_COLOR, SCREEN } from './Yard'
@@ -23,7 +22,7 @@ const TURN = 2.7
 const TAP = 6 // px a click may move and still count as a click
 
 const GENERIC: PetView = {
-  id: 0, name: 'Kabaadi', owner: '', stage: 'bot', expression: 'happy', stats: { belly: 80, battery: 80, mood: 80 }, parts: [],
+  id: 0, name: 'TOMO', owner: '', stage: 'bot', expression: 'happy', stats: { belly: 80, battery: 80, mood: 80 }, parts: [],
   personality: { archetype: '', line: '' }, meals: { total: 0, recent: [] }, hatchedAt: null, ageHours: 0,
 }
 
@@ -423,42 +422,13 @@ function CameraRig({ sh }: { sh: Shared }) {
     look.current.lerp(wantLook, 1 - Math.exp(-(rate + 2) * dt))
     camera.lookAt(look.current)
 
-    // fade lamps / cans that sit between the camera and the bot
-    const cx = camera.position.x
-    const cz = camera.position.z
-    const vx = s.x - cx
-    const vz = s.z - cz
-    const vl = vx * vx + vz * vz || 1
-    for (const o of OCCLUDERS) {
-      const t = ((o.x - cx) * vx + (o.z - cz) * vz) / vl
-      let block = false
-      if (t > 0 && t < 1 && st.mode === 'play') {
-        const px = cx + vx * t - o.x
-        const pz = cz + vz * t - o.z
-        block = Math.hypot(px, pz) < o.r + 0.9
-      }
-      const k = damp(o.k, block ? 0.15 : 1, 8, dt)
-      if (Math.abs(k - o.k) < 1e-4 && (k === 1 || k === 0.15)) continue
-      o.k = Math.abs(k - (block ? 0.15 : 1)) < 0.01 ? (block ? 0.15 : 1) : k
-      for (const m of o.mats) {
-        const base = (m.userData.baseOpacity as number) ?? 1
-        const wasT = m.userData.baseTransparent as boolean
-        const tr = wasT || o.k < 0.999
-        if (m.transparent !== tr) {
-          m.transparent = tr
-          m.depthWrite = !tr || wasT ? m.depthWrite : false
-          if (!tr) m.depthWrite = true
-          m.needsUpdate = true
-        }
-        m.opacity = base * o.k
-      }
-    }
   })
   return null
 }
 
-// ---------- scrap pickups ----------
+// ---------- signal pickups ----------
 const PICK_COLOR: Record<PickupKind, string> = { bolt: PALETTE.amber, cell: PALETTE.cyan, gear: PALETTE.pink }
+const PICK_NAME: Record<PickupKind, string> = { bolt: 'moon-bean', cell: 'sunbeam mote', gear: 'static spark' }
 const PICK_KINDS: PickupKind[] = ['bolt', 'cell', 'gear']
 const N_PICKUPS = 7
 
@@ -613,7 +583,7 @@ function Pickups({ sh }: { sh: Shared }) {
         const target = new THREE.Vector3(s.x, 1.2, s.z)
         for (let k = 0; k < 8; k++) sh.fx.spawn({ at, spread: 0.5, home: target, color: c, life: 0.45, size: 0.06, delay: k * 0.03 })
         const id = ++fid.current
-        setFloaters((f) => [...f.slice(-4), { id, x: p.x, z: p.z, text: `+1 ${p.kind}`, color: c }])
+        setFloaters((f) => [...f.slice(-4), { id, x: p.x, z: p.z, text: `+1 ${PICK_NAME[p.kind]}`, color: c }])
         window.setTimeout(() => setFloaters((f) => f.filter((q) => q.id !== id)), 1300)
         sh.cbs.current.onPickup?.(p.kind)
       }
@@ -683,9 +653,9 @@ function Fx({ sh }: { sh: Shared }) {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#5a6a8c', '#22170f', 0.75]} />
+      <hemisphereLight args={['#6f7fb8', '#17122f', 0.75]} />
       <directionalLight position={[-40, 50, -60]} intensity={0.9} color="#9fb6ff" />
-      <directionalLight position={[30, 18, 40]} intensity={0.55} color="#ffb47a" />
+      <directionalLight position={[30, 18, 40]} intensity={0.55} color="#ffbf87" />
       {LAMPS.map(([x, z], i) => (
         <pointLight key={i} position={[x, 7.6, z]} color={PALETTE.sodium} intensity={55} distance={15} decay={2} />
       ))}
@@ -694,10 +664,10 @@ function Lights() {
       <pointLight position={[ZONE_BY_ID.play.pos[0], 3, ZONE_BY_ID.play.pos[1]]} color={PALETTE.pink} intensity={20} distance={9} decay={2} />
       <pointLight position={[0, 6, 0]} color={PALETTE.amber} intensity={30} distance={10} decay={2} />
       <Environment resolution={64} frames={1} environmentIntensity={0.5}>
-        <Lightformer form="rect" intensity={1.6} color="#ffd9b3" position={[-3, 4, 4]} scale={[5, 3, 1]} target={[0, 1, 0]} />
-        <Lightformer form="rect" intensity={1.4} color="#7fe0ff" position={[4, 2, -3]} scale={[3, 4, 1]} target={[0, 1, 0]} />
-        <Lightformer form="ring" intensity={1} color="#ff7a1a" position={[0, 6, -3]} scale={3} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={0.4} color="#2a2018" position={[0, -2, 0]} scale={[10, 10, 1]} rotation-x={Math.PI / 2} />
+        <Lightformer form="rect" intensity={1.6} color="#ffe0b8" position={[-3, 4, 4]} scale={[5, 3, 1]} target={[0, 1, 0]} />
+        <Lightformer form="rect" intensity={1.4} color="#8ff5cf" position={[4, 2, -3]} scale={[3, 4, 1]} target={[0, 1, 0]} />
+        <Lightformer form="ring" intensity={1} color="#ffbf87" position={[0, 6, -3]} scale={3} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.4} color="#14122e" position={[0, -2, 0]} scale={[10, 10, 1]} rotation-x={Math.PI / 2} />
       </Environment>
     </>
   )
@@ -792,16 +762,16 @@ function Joystick({ sim }: { sim: Sim }) {
 const CSS = `
 .kb-world { position: relative; width: 100%; height: 100%; overflow: hidden; background: ${PALETTE.bg}; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .kb-world canvas { display: block; }
-.kb-world-prompt { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--zc) 55%, transparent); background: rgba(15,14,12,0.82); color: #f6efe4; font: 600 14px/1 "SF Pro Display", Inter, system-ui, -apple-system, sans-serif; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--zc) 14%, transparent), 0 8px 24px rgba(0,0,0,0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: kbw-in 220ms cubic-bezier(.2,.8,.2,1); transition: transform 120ms ease, background 120ms ease; }
-.kb-world-prompt:hover { background: rgba(28,25,22,0.9); }
+.kb-world-prompt { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--zc) 55%, transparent); background: rgba(7,16,34,0.84); color: #f6efe4; font: 600 14px/1 "SF Pro Display", Inter, system-ui, -apple-system, sans-serif; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--zc) 14%, transparent), 0 8px 24px rgba(0,0,0,0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: kbw-in 220ms cubic-bezier(.2,.8,.2,1); transition: transform 120ms ease, background 120ms ease; }
+.kb-world-prompt:hover { background: rgba(18,27,58,0.92); }
 .kb-world-prompt:active { transform: scale(0.96); }
 .kb-world-prompt:focus-visible { outline: 2px solid var(--zc); outline-offset: 3px; }
 .kb-world-prompt kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 8px; background: var(--zc); color: #120d08; font: 700 12px/1 ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
 .kb-world-prompt span:only-child { padding-right: 8px; }
 .kb-world-float { font: 700 15px/1 "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 0 12px currentColor, 0 2px 6px rgba(0,0,0,0.7); white-space: nowrap; animation: kbw-float 1.3s cubic-bezier(.2,.8,.2,1) forwards; }
-.kb-world-joy { position: absolute; left: calc(20px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: radial-gradient(circle, rgba(15,14,12,0.35), rgba(15,14,12,0.6)); border: 1px solid rgba(255,255,255,0.14); touch-action: none; z-index: 5; display: grid; place-items: center; }
-.kb-world-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,122,26,0.9); box-shadow: 0 0 18px rgba(255,122,26,0.55); transition: transform 60ms linear; pointer-events: none; }
-.kb-world-hint { position: absolute; left: calc(20px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: min(520px, calc(100% - 40px)); padding: 10px 14px; border-radius: 12px; background: rgba(15,14,12,0.72); border: 1px solid rgba(255,255,255,0.1); color: rgba(246,239,228,0.82); font: 500 12px/1.4 "SF Pro Display", Inter, system-ui, sans-serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; transition: opacity 400ms ease, transform 400ms ease; }
+.kb-world-joy { position: absolute; left: calc(20px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: radial-gradient(circle, rgba(7,16,34,0.38), rgba(7,16,34,0.64)); border: 1px solid rgba(255,255,255,0.14); touch-action: none; z-index: 5; display: grid; place-items: center; }
+.kb-world-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,191,135,0.92); box-shadow: 0 0 18px rgba(255,191,135,0.55); transition: transform 60ms linear; pointer-events: none; }
+.kb-world-hint { position: absolute; left: calc(20px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: min(520px, calc(100% - 40px)); padding: 10px 14px; border-radius: 12px; background: rgba(7,16,34,0.76); border: 1px solid rgba(255,255,255,0.1); color: rgba(246,239,228,0.82); font: 500 12px/1.4 "SF Pro Display", Inter, system-ui, sans-serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; transition: opacity 400ms ease, transform 400ms ease; }
 .kb-world-hint[data-hide="true"] { opacity: 0; transform: translateY(6px); }
 .kb-world-hint kbd { display: inline-block; min-width: 18px; padding: 2px 5px; margin-right: 4px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff4e6; font: 600 11px/1.2 ui-monospace, "SF Mono", monospace; text-align: center; }
 .kb-world-hint.touch { bottom: calc(160px + env(safe-area-inset-bottom)); }
@@ -1003,10 +973,10 @@ export default function World(props: WorldProps) {
   )
 
   const label = !shown
-    ? 'A night scrapyard, loading.'
+    ? 'A midnight-blue radio room, loading.'
     : !hatched
-      ? 'A night scrapyard. An egg glows on a nest in the middle, waiting to hatch.'
-      : `A night scrapyard where ${shown.name} the robot drives around. Places: ${ZONES.map((z) => ZONE_LABEL[z.id]).join(', ')}.${zone ? ` ${shown.name} is at the ${ZONE_LABEL[zone]}.` : ''}`
+      ? 'A midnight-blue radio room. A signal cocoon glows in the centre, waiting for a name.'
+      : `A quiet radio room where ${shown.name} the Voltbit glides around. Places: ${ZONES.map((z) => ZONE_LABEL[z.id]).join(', ')}.${zone ? ` ${shown.name} is at the ${ZONE_LABEL[zone]}.` : ''}`
 
   const playing = mode === 'play' && hatched
 
@@ -1029,9 +999,6 @@ export default function World(props: WorldProps) {
         <DevProbe />
         <Lights />
         <Yard />
-        <Suspense fallback={null}>
-          <Models />
-        </Suspense>
         <Zones
           active={zone}
           showPrompt={playing && controlsEnabled}

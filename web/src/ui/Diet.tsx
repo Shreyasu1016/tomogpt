@@ -6,9 +6,9 @@ export function BuiltFrom({ parts }: { parts: Part[] }) {
   const sorted = [...parts].sort((a, b) => b.count - a.count)
   return (
     <section aria-labelledby="built-h">
-      <SectionHead id="built-h" label="Built from" right={<span className="font-mono text-[12px] text-dim tnum">{parts.length}/8 parts</span>} />
+      <SectionHead id="built-h" label="Signal shape" right={<span className="font-mono text-[12px] text-dim tnum">{parts.length}/8 parts</span>} />
       {sorted.length === 0 ? (
-        <EmptyNote>It's only eaten air. Go live and show it something.</EmptyNote>
+        <EmptyNote>It has only tasted static. Wake the signal and show it something small.</EmptyNote>
       ) : (
         <ul className="divide-y divide-line">
           {sorted.map((p) => (
@@ -19,7 +19,7 @@ export function BuiltFrom({ parts }: { parts: Part[] }) {
                   <span className="font-semibold">{SLOT_LABEL[p.slot] ?? p.slot}</span>
                   <span className="text-muted"> · {categoryCount(p.category, p.count)}</span>
                 </p>
-                <p className="truncate text-[13px] text-dim">last: {p.lastItem}</p>
+                <p className="truncate text-[13px] text-dim">last taste: {p.lastItem}</p>
               </div>
             </li>
           ))}
@@ -32,9 +32,9 @@ export function BuiltFrom({ parts }: { parts: Part[] }) {
 export function MealsLog({ meals, total }: { meals: Meal[]; total: number }) {
   return (
     <section aria-labelledby="meals-h">
-      <SectionHead id="meals-h" label="Recent meals" right={<span className="font-mono text-[12px] text-dim tnum">{total} total</span>} />
+      <SectionHead id="meals-h" label="Tasted objects" right={<span className="font-mono text-[12px] text-dim tnum">{total} total</span>} />
       {meals.length === 0 ? (
-        <EmptyNote>No meals yet. The first thing it eats shows up here.</EmptyNote>
+        <EmptyNote>No object memories yet. The first thing it tastes appears here.</EmptyNote>
       ) : (
         <ul className="flex flex-col gap-2">
           {meals.map((m) => (

@@ -1,21 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0f0e0c;
-  --color-panel: #181613;
-  --color-panel-2: #201d19;
-  --color-panel-3: #2a2621;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.14);
-  --color-ink: #f2eee6;
-  --color-muted: #a39d92;
-  --color-dim: #7d776d;
-  --color-orange: #ff7a1a;
-  --color-cyan: #3be2ff;
-  --color-amber: #ffb347;
-  --color-pink: #ff5d8f;
-  --color-danger: #ff5a47;
-  --color-ok: #7be38a;
+  --color-bg: #071022;
+  --color-panel: #101832;
+  --color-panel-2: #162142;
+  --color-panel-3: #202c52;
+  --color-line: rgb(246 234 212 / 0.1);
+  --color-line-strong: rgb(246 234 212 / 0.18);
+  --color-ink: #f6ead4;
+  --color-muted: #b6adc4;
+  --color-dim: #81789a;
+  --color-orange: #ffbf87;
+  --color-cyan: #8ff5cf;
+  --color-amber: #ffd08a;
+  --color-pink: #b79cff;
+  --color-mint: #8ff5cf;
+  --color-apricot: #ffbf87;
+  --color-violet: #b79cff;
+  --color-danger: #ff6f61;
+  --color-ok: #92e8b8;
 
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -74,7 +77,22 @@ button,
   outline-offset: 2px;
 }
 ::selection {
-  background: rgb(255 122 26 / 0.35);
+  background: rgb(255 191 135 / 0.35);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.13;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgb(255 243 215 / 0.55) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 12%, rgb(143 245 207 / 0.42) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 72%, rgb(183 156 255 / 0.34) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgb(255 255 255 / 0.12) 0 0.7px, transparent 1.1px);
+  background-size: 260px 260px, 340px 340px, 300px 300px, 5px 5px;
+  mix-blend-mode: screen;
 }
 
 .tnum {
@@ -118,18 +136,18 @@ button,
 }
 /* Floating HUD surface over the 3D world. */
 .hud-panel {
-  background: rgb(22 20 17 / 0.84);
+  background: rgb(10 18 42 / 0.84);
   border: 1px solid var(--color-line-strong);
   border-radius: 16px;
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  box-shadow: 0 12px 34px -16px rgb(3 5 18 / 0.86), 0 0 28px -18px rgb(183 156 255 / 0.45);
 }
 .scrim-left {
-  background: linear-gradient(90deg, rgb(15 14 12 / 0.94) 0%, rgb(15 14 12 / 0.82) 45%, rgb(15 14 12 / 0) 100%);
+  background: linear-gradient(90deg, rgb(7 16 34 / 0.96) 0%, rgb(7 16 34 / 0.84) 45%, rgb(7 16 34 / 0) 100%);
 }
 .scrim-top {
-  background: linear-gradient(180deg, rgb(15 14 12 / 0.9) 0%, rgb(15 14 12 / 0.55) 60%, rgb(15 14 12 / 0) 100%);
+  background: linear-gradient(180deg, rgb(7 16 34 / 0.92) 0%, rgb(7 16 34 / 0.56) 60%, rgb(7 16 34 / 0) 100%);
 }
 .menu-item {
   display: flex;
@@ -151,13 +169,13 @@ button,
 }
 /* Pegboard dots behind the pet. */
 .pegboard {
-  background-color: #14120f;
+  background-color: #0b132b;
   background-image: radial-gradient(circle, rgb(255 255 255 / 0.055) 1.2px, transparent 1.6px);
   background-size: 22px 22px;
   background-position: 11px 11px;
 }
 .hazard {
-  background: repeating-linear-gradient(-45deg, var(--color-orange) 0 8px, #1a1510 8px 16px);
+  background: repeating-linear-gradient(-45deg, var(--color-apricot) 0 8px, #111a38 8px 16px);
 }
 
 /* ---------- buttons ---------- */
@@ -190,7 +208,7 @@ button,
 }
 .btn-primary {
   background: var(--color-orange);
-  color: #1a0d02;
+  color: #160d1f;
 }
 .btn-ghost {
   background: var(--color-panel-2);
@@ -203,7 +221,7 @@ button,
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) {
-    background: #ff8a33;
+    background: #ffd0a3;
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--color-panel-3);
@@ -257,7 +275,7 @@ button,
   min-height: 46px;
   padding: 0 14px;
   border-radius: 12px;
-  background: #12100d;
+  background: #0b132b;
   border: 1px solid var(--color-line-strong);
   color: var(--color-ink);
   transition: border-color 160ms ease;
@@ -268,7 +286,7 @@ button,
 .field:focus {
   outline: none;
   border-color: var(--color-orange);
-  box-shadow: 0 0 0 3px rgb(255 122 26 / 0.22);
+  box-shadow: 0 0 0 3px rgb(255 191 135 / 0.22);
 }
 .field[aria-invalid="true"] {
   border-color: var(--color-danger);

@@ -5,14 +5,14 @@ import { makeStripeTexture } from '../pet/kit'
 import {
   GROUND_SIZE, Merge, cylGeo, makeBlobTexture, makeFenceTexture, makeGlowTexture, makeGroundTexture, makeSkylineTexture, rng,
 } from './art'
-import { COVERED_CAR, FENCE_R, LAMPS, NEST_R, PALETTE, STANDS, ZONE_BY_ID, ZONES } from './layout'
+import { CANS, COVERED_CAR, FENCE_R, GENERATOR, JERRY, LAMPS, NEST_R, PALETTE, STANDS, ZONE_BY_ID, ZONES } from './layout'
 
 type V3 = [number, number, number]
 
-const SKY_TOP = '#05060b'
-const SKY_MID = '#121521'
-const SKY_HORIZON = '#3a2214'
-export const FOG_COLOR = '#16110e'
+const SKY_TOP = '#020714'
+const SKY_MID = '#0b1330'
+const SKY_HORIZON = '#251844'
+export const FOG_COLOR = '#090f24'
 
 /** Local->world helper for a landmark that faces the plaza. */
 function facing(x: number, z: number) {
@@ -72,7 +72,7 @@ function Sky() {
             float h = vP.y;
             vec3 c = mix(hor, mid, smoothstep(-0.02, 0.22, h));
             c = mix(c, top, smoothstep(0.2, 0.75, h));
-            // faint cyan haze opposite the city glow
+            // faint mint haze opposite the shelf glow
             c += vec3(0.0, 0.03, 0.05) * smoothstep(0.3, -0.6, vP.z) * (1.0 - smoothstep(0.0, 0.5, h));
             gl_FragColor = vec4(c, 1.0);
             #include <colorspace_fragment>
@@ -148,15 +148,15 @@ function Static() {
       const x0 = Math.sin(a0) * FENCE_R
       const z0 = Math.cos(a0) * FENCE_R
       const isGate = Math.abs(am) < 0.09 // gap in the south side
-      solid.cyl('#3b3631', [x0, panelH / 2 + 0.2, z0], 0.09, panelH + 0.4, [0, 0, 0], 6)
+      solid.cyl('#343b68', [x0, panelH / 2 + 0.2, z0], 0.09, panelH + 0.4, [0, 0, 0], 6)
       if (isGate) continue
       const w = 2 * FENCE_R * Math.sin(Math.PI / SEG)
       fence.add(PLANE, '#fff', [Math.sin(am) * FENCE_R * Math.cos(Math.PI / SEG), panelH / 2 + 0.15, Math.cos(am) * FENCE_R * Math.cos(Math.PI / SEG)], [0, am, 0], [w, panelH, 1])
-      metal.beam('#57504a', [x0, panelH + 0.2, z0], [Math.sin(a1) * FENCE_R, panelH + 0.2, Math.cos(a1) * FENCE_R], 0.07, true)
-      // a few corrugated sheet panels leaning on the fence
+      metal.beam('#5f6590', [x0, panelH + 0.2, z0], [Math.sin(a1) * FENCE_R, panelH + 0.2, Math.cos(a1) * FENCE_R], 0.07, true)
+      // occasional acoustic wall panels inside the boundary
       if (r() > 0.72) {
         const rr = FENCE_R - 0.35
-        const tint = ['#4a3a2c', '#3c4446', '#5a3220', '#44403a'][Math.floor(r() * 4)]
+        const tint = ['#1a2248', '#252d55', '#2c285c', '#182042'][Math.floor(r() * 4)]
         solid.box(tint, [Math.sin(am) * rr, 1.5, Math.cos(am) * rr], [w * 0.8, 3, 0.08], [-0.12, am, 0])
       }
     }
@@ -165,18 +165,18 @@ function Static() {
       const a = s * 0.09
       const x = Math.sin(a) * FENCE_R
       const z = Math.cos(a) * FENCE_R
-      solid.box('#2c2925', [x, 2.4, z], [0.5, 4.8, 0.5])
+      solid.box('#182042', [x, 2.4, z], [0.5, 4.8, 0.5])
       glow.add(cylGeo(8), PALETTE.orange, [x, 4.95, z], [0, 0, 0], [0.22, 0.3, 0.22])
     }
 
-    // ---------- crane (silhouette over the back corner) ----------
+    // ---------- tall antenna mast (silhouette over the back corner) ----------
     {
       const bx = -15
       const bz = -13.6
       const H = 17
       const s = 0.85
       const corners: [number, number][] = [[-s, -s], [s, -s], [s, s], [-s, s]]
-      const col = '#b8661f'
+      const col = '#7b6fc2'
       for (const [cx, cz] of corners) metal.beam(col, [bx + cx, 0, bz + cz], [bx + cx * 0.7, H, bz + cz * 0.7], 0.14)
       for (let y = 0; y < H - 0.5; y += 1.7) {
         for (let k = 0; k < 4; k++) {
@@ -187,9 +187,9 @@ function Static() {
           metal.beam(col, [bx + ax * t0, y, bz + az * t0], [bx + cx * t1, y + 1.7, bz + cz * t1], 0.06)
         }
       }
-      // cab + boom pointing over the yard
-      solid.box('#3a332b', [bx, H + 0.7, bz], [2, 1.4, 1.8])
-      glow.box('#ffcf8a', [bx + 0.6, H + 0.8, bz + 0.91], [0.8, 0.6, 0.02])
+      // receiver cabin and antenna arm pointing over the room
+      solid.box('#252d55', [bx, H + 0.7, bz], [2, 1.4, 1.8])
+      glow.box('#ffe9c4', [bx + 0.6, H + 0.8, bz + 0.91], [0.8, 0.6, 0.02])
       const dir = new THREE.Vector2(0.62, 0.55).normalize()
       const tip: V3 = [bx + dir.x * 15, H + 1.6, bz + dir.y * 15]
       const back: V3 = [bx - dir.x * 5, H + 1.6, bz - dir.y * 5]
@@ -198,12 +198,12 @@ function Static() {
       metal.beam(col, [bx, H + 4.2, bz], tip, 0.06)
       metal.beam(col, [bx, H + 4.2, bz], back, 0.06)
       metal.beam(col, [bx, H + 1.4, bz], [bx, H + 4.3, bz], 0.2)
-      solid.box('#2a2622', [back[0], H + 0.9, back[2]], [1.6, 1.6, 1.6])
-      // hanging magnet over the barrel stack
+      solid.box('#182042', [back[0], H + 0.9, back[2]], [1.6, 1.6, 1.6])
+      // hanging receiver dish above the equipment shelf
       const mx = bx + dir.x * 11
       const mz = bz + dir.y * 11
-      metal.beam('#222', [mx, H + 1.6, mz], [mx, 8.2, mz], 0.03, true)
-      metal.cyl('#3d3a36', [mx, 7.9, mz], 1.1, 0.6, [0, 0, 0], 16)
+      metal.beam('#171d3d', [mx, H + 1.6, mz], [mx, 8.2, mz], 0.03, true)
+      metal.cyl('#343b68', [mx, 7.9, mz], 1.1, 0.6, [0, 0, 0], 16)
       glow.cyl(PALETTE.orange, [mx, 7.58, mz], 0.75, 0.04, [0, 0, 0], 16)
     }
 
@@ -212,27 +212,27 @@ function Static() {
       const z = ZONE_BY_ID.live
       const [x0, z0] = z.pos
       for (const lx of [-3.4, 0, 3.4]) {
-        for (const lz of [-0.55, 0.55]) metal.cyl('#6b625a', [x0 + lx, 1.9, z0 + lz], 0.08, 3.8, [0, 0, 0], 6)
-        metal.beam('#6b625a', [x0 + lx, 0.2, z0 - 0.55], [x0 + lx, 3.6, z0 + 0.55], 0.05, true)
-        metal.beam('#6b625a', [x0 + lx, 0.2, z0 + 0.55], [x0 + lx, 3.6, z0 - 0.55], 0.05, true)
+        for (const lz of [-0.55, 0.55]) metal.cyl('#5f6590', [x0 + lx, 1.9, z0 + lz], 0.08, 3.8, [0, 0, 0], 6)
+        metal.beam('#5f6590', [x0 + lx, 0.2, z0 - 0.55], [x0 + lx, 3.6, z0 + 0.55], 0.05, true)
+        metal.beam('#5f6590', [x0 + lx, 0.2, z0 + 0.55], [x0 + lx, 3.6, z0 - 0.55], 0.05, true)
         blob(x0 + lx, z0, 2.2)
       }
-      for (const y of [1.3, 2.6]) for (const lz of [-0.55, 0.55]) metal.beam('#6b625a', [x0 - 3.4, y, z0 + lz], [x0 + 3.4, y, z0 + lz], 0.05, true)
-      solid.box('#2a2724', [x0, 3.8, z0], [8.9, 0.16, 1.7]) // deck
+      for (const y of [1.3, 2.6]) for (const lz of [-0.55, 0.55]) metal.beam('#5f6590', [x0 - 3.4, y, z0 + lz], [x0 + 3.4, y, z0 + lz], 0.05, true)
+      solid.box('#182042', [x0, 3.8, z0], [8.9, 0.16, 1.7]) // deck
       // handrail
-      metal.beam('#8a7f73', [x0 - 4.4, 4.6, z0 + 0.8], [x0 + 4.4, 4.6, z0 + 0.8], 0.05, true)
-      solid.box('#1d1b19', [x0, SCREEN.center[1], z0], [SCREEN.w + 0.5, SCREEN.h + 0.5, 0.45]) // frame
-      solid.box('#141210', [x0, SCREEN.center[1] + SCREEN.h / 2 + 0.55, z0], [3.2, 0.7, 0.3]) // header
+      metal.beam('#7e89a8', [x0 - 4.4, 4.6, z0 + 0.8], [x0 + 4.4, 4.6, z0 + 0.8], 0.05, true)
+      solid.box('#0d132b', [x0, SCREEN.center[1], z0], [SCREEN.w + 0.5, SCREEN.h + 0.5, 0.45]) // frame
+      solid.box('#111a38', [x0, SCREEN.center[1] + SCREEN.h / 2 + 0.55, z0], [3.2, 0.7, 0.3]) // header
       glow.box(PALETTE.orange, [x0, SCREEN.center[1] + SCREEN.h / 2 + 0.55, z0 + 0.16], [3.0, 0.08, 0.02])
       // top flood lights aimed down at the screen
       for (const lx of [-3, -1, 1, 3]) {
-        solid.box('#222', [x0 + lx, SCREEN.center[1] + SCREEN.h / 2 + 0.35, z0 + 0.6], [0.45, 0.25, 0.35], [0.5, 0, 0])
+        solid.box('#171d3d', [x0 + lx, SCREEN.center[1] + SCREEN.h / 2 + 0.35, z0 + 0.6], [0.45, 0.25, 0.35], [0.5, 0, 0])
         glow.box('#ffe2b8', [x0 + lx, SCREEN.center[1] + SCREEN.h / 2 + 0.24, z0 + 0.76], [0.36, 0.04, 0.2], [0.5, 0, 0])
       }
       pool(x0, z0 + 3.2, 6.5, PALETTE.orange, 0.32)
     }
 
-    // ---------- snack heap with a hopper and glowing chute ----------
+    // ---------- moon-bean nook with a small dispenser and glowing chute ----------
     {
       const z = ZONE_BY_ID.snack
       const f = facing(z.pos[0], z.pos[1])
@@ -240,9 +240,9 @@ function Static() {
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2
         const d = i === 0 ? 0 : 1.3
-        solid.add(ico, ['#3a3029', '#2e2a26', '#45362a'][i % 3], f.p(Math.cos(a) * d, 0.2, Math.sin(a) * d - 0.4), [r(), r(), r()], [1.5 + r() * 0.5, 1.1 + (i === 0 ? 0.6 : 0), 1.5 + r() * 0.4])
+        solid.add(ico, ['#202852', '#182042', '#2a285e'][i % 3], f.p(Math.cos(a) * d, 0.2, Math.sin(a) * d - 0.4), [r(), r(), r()], [1.5 + r() * 0.5, 1.1 + (i === 0 ? 0.6 : 0), 1.5 + r() * 0.4])
       }
-      const bright = ['#d23b2f', '#2f7bd2', '#f2c230', '#3fae5a', '#e8e2d6', '#ff7a1a', '#7a3fd2', '#3be2ff', '#ff5d8f']
+      const bright = ['#f6ead4', '#ffbf87', '#ffd08a', '#8ff5cf', '#d9c8ff']
       for (let i = 0; i < 70; i++) {
         const a = r() * Math.PI * 2
         const d = Math.sqrt(r()) * 2.3
@@ -250,51 +250,51 @@ function Static() {
         const c = bright[Math.floor(r() * bright.length)]
         const p = f.p(Math.cos(a) * d, h, Math.sin(a) * d - 0.4)
         const rot: V3 = [r() * 3, r() * 3, r() * 3]
-        if (r() > 0.5) solid.box(c, p, [0.25 + r() * 0.35, 0.12 + r() * 0.25, 0.2 + r() * 0.3], rot)
-        else solid.cyl(c, p, 0.08 + r() * 0.1, 0.3 + r() * 0.3, rot, 8)
+        const bean = new THREE.SphereGeometry(0.13 + r() * 0.08, 10, 8)
+        solid.add(bean, c, p, rot, [1.55, 0.82, 0.95])
       }
       // hopper on legs behind the heap
       const hp = f.p(0, 3.6, -1.9)
-      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]]) metal.beam('#6a5a48', f.p(lx, 0, -1.9 + lz), f.p(lx * 0.8, 3.4, -1.9 + lz * 0.8), 0.12)
-      metal.add(new THREE.CylinderGeometry(1.35, 0.45, 1.6, 4, 1, true), '#7c4b2a', hp, [0, f.a + Math.PI / 4, 0])
-      metal.add(new THREE.CylinderGeometry(1.35, 0.45, 1.6, 4, 1, true), '#4a3020', hp, [0, f.a + Math.PI / 4, 0], [0.97, 0.99, 0.97])
+      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]]) metal.beam('#68608f', f.p(lx, 0, -1.9 + lz), f.p(lx * 0.8, 3.4, -1.9 + lz * 0.8), 0.12)
+      metal.add(new THREE.CylinderGeometry(1.35, 0.45, 1.6, 4, 1, true), '#4b427c', hp, [0, f.a + Math.PI / 4, 0])
+      metal.add(new THREE.CylinderGeometry(1.35, 0.45, 1.6, 4, 1, true), '#27234e', hp, [0, f.a + Math.PI / 4, 0], [0.97, 0.99, 0.97])
       // chute from hopper down to the front of the heap
       const a0 = new THREE.Vector3(...f.p(0, 2.7, -1.6))
       const a1 = new THREE.Vector3(...f.p(0, 0.35, 2.4))
       const mid = a0.clone().lerp(a1, 0.5)
       const len = a0.distanceTo(a1)
       const pitch = Math.atan2(a0.y - a1.y, Math.hypot(a1.x - a0.x, a1.z - a0.z))
-      metal.box('#8a5a32', [mid.x, mid.y, mid.z], [0.9, 0.08, len], [pitch, f.a, 0])
+      metal.box('#5a5088', [mid.x, mid.y, mid.z], [0.9, 0.08, len], [pitch, f.a, 0])
       glow.box(PALETTE.amber, [mid.x, mid.y + 0.05, mid.z], [0.34, 0.02, len * 0.96], [pitch, f.a, 0])
       for (const s of [-1, 1]) {
         const off = new THREE.Vector3(Math.cos(f.a) * 0.45 * s, 0.15, -Math.sin(f.a) * 0.45 * s)
-        metal.box('#6a4428', [mid.x + off.x, mid.y + off.y, mid.z + off.z], [0.06, 0.32, len], [pitch, f.a, 0])
+        metal.box('#403a69', [mid.x + off.x, mid.y + off.y, mid.z + off.z], [0.06, 0.32, len], [pitch, f.a, 0])
       }
       // glowing mouth
       glow.add(new THREE.TorusGeometry(0.55, 0.06, 6, 20), PALETTE.amber, [a1.x, 0.4, a1.z], [0, f.a, 0])
       blob(z.pos[0], z.pos[1], 7)
     }
 
-    // ---------- charging dock: pylon, pad, post ----------
+    // ---------- sunbeam window: antenna collector, pad and post ----------
     {
       const z = ZONE_BY_ID.charge
       const f = CHARGE.f
       const H = 10
       const legs: [number, number][] = [[-1.1, -1.1], [1.1, -1.1], [1.1, 1.1], [-1.1, 1.1]]
-      for (const [lx, lz] of legs) metal.beam('#8c939a', f.p(lx, 0, lz), f.p(lx * 0.18, H, lz * 0.18), 0.12)
+      for (const [lx, lz] of legs) metal.beam('#7e89a8', f.p(lx, 0, lz), f.p(lx * 0.18, H, lz * 0.18), 0.12)
       for (let y = 0; y < H - 1; y += 1.4) {
         const k0 = 1 - (0.82 * y) / H
         const k1 = 1 - (0.82 * (y + 1.4)) / H
         for (let i = 0; i < 4; i++) {
           const [ax, az] = legs[i]
           const [bx2, bz2] = legs[(i + 1) % 4]
-          metal.beam('#8c939a', f.p(ax * k0, y, az * k0), f.p(bx2 * k1, y + 1.4, bz2 * k1), 0.05)
+          metal.beam('#7e89a8', f.p(ax * k0, y, az * k0), f.p(bx2 * k1, y + 1.4, bz2 * k1), 0.05)
         }
       }
       for (const [y, w] of [[7.2, 2.6], [8.8, 1.8]] as [number, number][]) {
-        metal.beam('#8c939a', f.p(-w, y, 0), f.p(w, y, 0), 0.14)
+        metal.beam('#7e89a8', f.p(-w, y, 0), f.p(w, y, 0), 0.14)
         for (const s of [-1, 1]) {
-          for (let k = 0; k < 3; k++) solid.cyl('#d9e6ea', f.p(s * w, y - 0.18 - k * 0.16, 0), 0.13 - k * 0.01, 0.08, [0, 0, 0], 10)
+          for (let k = 0; k < 3; k++) solid.cyl('#f6ead4', f.p(s * w, y - 0.18 - k * 0.16, 0), 0.13 - k * 0.01, 0.08, [0, 0, 0], 10)
           glow.add(new THREE.SphereGeometry(0.11, 10, 8), PALETTE.cyan, f.p(s * w, y - 0.7, 0))
         }
       }
@@ -312,11 +312,11 @@ function Static() {
         new THREE.Vector3(postX, 0.1, postZ),
         new THREE.Vector3(postX, 1.2, postZ),
       ])
-      solid.add(new THREE.TubeGeometry(curve, 48, 0.07, 6, false), '#151515')
-      solid.box('#2a2d31', [postX, 1.1, postZ], [0.55, 2.2, 0.55])
+      solid.add(new THREE.TubeGeometry(curve, 48, 0.07, 6, false), '#111a38')
+      solid.box('#252d55', [postX, 1.1, postZ], [0.55, 2.2, 0.55])
       glow.box(PALETTE.cyan, [postX + toPad.x * 0.28, 1.55, postZ + toPad.y * 0.28], [0.34, 0.5, 0.34])
       // pad the bot parks on
-      metal.cyl('#34383c', [px, 0.04, pz], 1.6, 0.08, [0, 0, 0], 32)
+      metal.cyl('#252d55', [px, 0.04, pz], 1.6, 0.08, [0, 0, 0], 32)
       glow.add(new THREE.TorusGeometry(1.25, 0.04, 4, 40), PALETTE.cyan, [px, 0.09, pz], [-Math.PI / 2, 0, 0])
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2
@@ -326,61 +326,71 @@ function Static() {
       blob(z.pos[0], z.pos[1], 4)
     }
 
-    // ---------- play pad: platform, ramp, trampoline ----------
+    // ---------- static-chase floor: platform, ramp and bouncing static ball ----------
     {
       const z = ZONE_BY_ID.play
       const f = PLAY.f
-      solid.box('#2c2a28', f.p(0, 0.5, -0.3), [4.6, 1, 4], [0, f.a, 0])
+      solid.box('#202852', f.p(0, 0.5, -0.3), [4.6, 1, 4], [0, f.a, 0])
       hazard.box('#fff', f.p(0, 0.5, 1.71), [4.6, 0.3, 0.02], [0, f.a, 0])
       hazard.box('#fff', f.p(0, 0.5, -2.31), [4.6, 0.3, 0.02], [0, f.a, 0])
       // ramp down towards the plaza
       const rampLen = 2.6
       const rampAng = Math.atan2(1, rampLen)
-      solid.box('#3a352f', f.p(-1.3, 0.5, 1.7 + rampLen / 2 - 0.05), [1.6, 0.12, Math.hypot(rampLen, 1)], [rampAng, f.a, 0])
+      solid.box('#2c3260', f.p(-1.3, 0.5, 1.7 + rampLen / 2 - 0.05), [1.6, 0.12, Math.hypot(rampLen, 1)], [rampAng, f.a, 0])
       glow.box(PALETTE.pink, f.p(-1.3, 0.57, 1.7 + rampLen / 2 - 0.05), [0.08, 0.02, Math.hypot(rampLen, 1) * 0.95], [rampAng, f.a, 0])
       // trampoline
       const tp = PLAY.tramp
-      metal.cyl('#5a5048', [tp[0], 1.25, tp[2]], 1.35, 0.5, [0, 0, 0], 24)
-      solid.cyl('#ff5d8f', [tp[0], 1.51, tp[2]], 1.15, 0.03, [0, 0, 0], 24)
+      metal.cyl('#56508a', [tp[0], 1.25, tp[2]], 1.35, 0.5, [0, 0, 0], 24)
+      solid.cyl('#b79cff', [tp[0], 1.51, tp[2]], 1.15, 0.03, [0, 0, 0], 24)
       glow.add(new THREE.TorusGeometry(1.32, 0.04, 4, 32), PALETTE.pink, [tp[0], 1.52, tp[2]], [-Math.PI / 2, 0, 0])
       // corner posts with pink lights
       for (const [lx, lz] of [[-2.2, -2.2], [2.2, -2.2], [2.2, 1.6], [-2.2, 1.6]]) {
-        metal.cyl('#5d564f', f.p(lx, 1.9, lz), 0.07, 1.8, [0, 0, 0], 6)
+        metal.cyl('#59547e', f.p(lx, 1.9, lz), 0.07, 1.8, [0, 0, 0], 6)
         glow.add(new THREE.SphereGeometry(0.13, 10, 8), PALETTE.pink, f.p(lx, 2.85, lz))
       }
       pool(z.pos[0], z.pos[1], 5, PALETTE.pink, 0.3)
       blob(z.pos[0], z.pos[1], 6.5)
     }
 
-    // ---------- hall of bots podium ----------
+    // ---------- Listening Sky constellation podium ----------
     {
       const z = ZONE_BY_ID.leaderboard
       const f = PODIUM.f
       const tops = ['#d9a640', '#a8b0b6', '#b0703a']
       PODIUM.spots.forEach((s, i) => {
-        solid.box('#2b2825', f.p(s.lx, s.h / 2, 0), [1.6, s.h, 1.6], [0, f.a, 0])
+        solid.box('#202852', f.p(s.lx, s.h / 2, 0), [1.6, s.h, 1.6], [0, f.a, 0])
         metal.box(tops[i], f.p(s.lx, s.h + 0.03, 0), [1.66, 0.06, 1.66], [0, f.a, 0])
         glow.box(tops[i], f.p(s.lx, s.h - 0.15, 0.81), [0.5, 0.06, 0.02], [0, f.a, 0])
       })
       // arch behind
-      for (const s of [-1, 1]) metal.box('#3b3530', f.p(s * 3.1, 2.6, -1.3), [0.3, 5.2, 0.3], [0, f.a, 0])
-      metal.box('#3b3530', f.p(0, 5.3, -1.3), [6.6, 0.35, 0.35], [0, f.a, 0])
+      for (const s of [-1, 1]) metal.box('#343b68', f.p(s * 3.1, 2.6, -1.3), [0.3, 5.2, 0.3], [0, f.a, 0])
+      metal.box('#343b68', f.p(0, 5.3, -1.3), [6.6, 0.35, 0.35], [0, f.a, 0])
       for (let i = 0; i < 11; i++) glow.add(new THREE.SphereGeometry(0.08, 8, 6), i % 2 ? PALETTE.gold : '#fff0cf', f.p(-2.9 + i * 0.58, 5.1, -1.12))
       pool(z.pos[0], z.pos[1], 5, PALETTE.gold, 0.28)
       blob(z.pos[0], z.pos[1], 5.5)
     }
 
-    // ---------- egg nest in the plaza ----------
-    metal.cyl('#3b352f', [0, 0.03, 0], NEST_R, 0.06, [0, 0, 0], 40)
+    // ---------- signal cradle in the plaza ----------
+    metal.cyl('#343b68', [0, 0.03, 0], NEST_R, 0.06, [0, 0, 0], 40)
     hazard.add(new THREE.CylinderGeometry(NEST_R + 0.01, NEST_R + 0.01, 0.07, 40, 1, true), '#fff', [0, 0.035, 0])
     pool(0, 0, 3.2, PALETTE.amber, 0.5)
 
-    // ---------- lamps: string lights between them ----------
+    // ---------- lamps: original slender antenna posts with string lights between them ----------
+    for (const [x, z] of LAMPS) {
+      const len = Math.hypot(x, z) || 1
+      const ix = -x / len
+      const iz = -z / len
+      metal.cyl('#343b68', [x, 3.7, z], 0.11, 7.4, [0, 0, 0], 8)
+      metal.cyl('#202852', [x, 0.18, z], 0.42, 0.36, [0, 0, 0], 10)
+      metal.beam('#5f6590', [x, 7.15, z], [x + ix * 0.72, 7.42, z + iz * 0.72], 0.07, true)
+      glow.add(new THREE.SphereGeometry(0.16, 10, 8), PALETTE.orange, [x + ix * 0.78, 7.42, z + iz * 0.78])
+      glow.add(new THREE.SphereGeometry(0.07, 8, 6), PALETTE.cyan, [x, 7.52, z])
+    }
     const pts = LAMPS.map(([x, z]) => new THREE.Vector3(x, 7.4, z))
     const wire: number[] = []
     const bulbs = new Merge()
     const bulbGeo = new THREE.IcosahedronGeometry(0.075, 1)
-    const bulbColors = ['#ffcf7a', '#ffe9c4', '#ffb347', '#ffcf7a', PALETTE.cyan, '#ffe9c4', PALETTE.pink]
+    const bulbColors = ['#ffbf87', '#fff3d7', '#ffd08a', '#ffbf87', PALETTE.cyan, '#fff3d7', PALETTE.pink]
     let bi = 0
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i]
@@ -401,20 +411,66 @@ function Static() {
       blob(x, z, 1.4)
     }
 
-    // ---------- scrap around the edge (procedural sheets, pipes, beams) ----------
+    // ---------- analogue radio furniture inside the room ----------
+    // Small speaker cabinets at the old pickup obstacle positions.
+    for (const [x, z] of CANS) {
+      const a = Math.atan2(-x, -z)
+      solid.box('#1a2248', [x, 0.62, z], [0.95, 1.24, 0.68], [0, a, 0])
+      metal.box('#343b68', [x, 1.28, z], [0.82, 0.08, 0.56], [0, a, 0])
+      glow.add(new THREE.SphereGeometry(0.07, 8, 6), PALETTE.cyan, [x + Math.sin(a) * 0.36, 0.84, z + Math.cos(a) * 0.36])
+      glow.add(new THREE.SphereGeometry(0.045, 8, 6), PALETTE.orange, [x + Math.sin(a) * 0.36 - Math.cos(a) * 0.18, 0.58, z + Math.cos(a) * 0.36 + Math.sin(a) * 0.18])
+      blob(x, z, 1.35)
+    }
+    // Receiver workbench and side tuner near the sunbeam corner.
+    solid.box('#202852', [GENERATOR[0], 0.55, GENERATOR[1]], [1.9, 1.1, 0.9], [0, -1.1, 0])
+    metal.box('#5f6590', [GENERATOR[0], 1.14, GENERATOR[1]], [2.0, 0.08, 0.98], [0, -1.1, 0])
+    glow.box(PALETTE.cyan, [GENERATOR[0] - 0.18, 0.72, GENERATOR[1] + 0.42], [0.55, 0.08, 0.03], [0, -1.1, 0])
+    glow.add(new THREE.SphereGeometry(0.08, 8, 6), PALETTE.orange, [GENERATOR[0] + 0.48, 0.74, GENERATOR[1] + 0.34])
+    solid.box('#252d55', [JERRY[0], 0.38, JERRY[1]], [0.75, 0.76, 0.58], [0, 0.2, 0])
+    glow.add(new THREE.SphereGeometry(0.055, 8, 6), PALETTE.orange, [JERRY[0], 0.82, JERRY[1]])
+    // A long low radio console replaces the covered-car silhouette, preserving its collision footprint.
+    {
+      const a = COVERED_CAR.rot
+      solid.box('#1a2248', [COVERED_CAR.x, 0.72, COVERED_CAR.z], [5.8, 1.44, 2.05], [0, a, 0])
+      metal.box('#343b68', [COVERED_CAR.x, 1.48, COVERED_CAR.z], [5.9, 0.12, 2.12], [0, a, 0])
+      for (let i = -2; i <= 2; i++) {
+        const lx = i * 0.85
+        const x = COVERED_CAR.x + Math.cos(a) * lx
+        const z = COVERED_CAR.z - Math.sin(a) * lx
+        glow.add(new THREE.SphereGeometry(0.075, 8, 6), i % 2 ? PALETTE.cyan : PALETTE.orange, [x, 1.08, z])
+      }
+    }
+    // Equipment shelves where the old prop stacks stood.
+    for (const [x, z, a] of [[-8.5, -11.6, 0.2], [15.2, 2.6, -0.7], [-15.4, 2.4, 0.7], [0.5, 14.4, Math.PI]] as const) {
+      solid.box('#1a2248', [x, 0.72, z], [2.1, 1.44, 0.82], [0, a, 0])
+      for (const y of [0.48, 0.94, 1.36]) metal.box('#5f6590', [x, y, z], [2.16, 0.06, 0.88], [0, a, 0])
+      for (let k = 0; k < 5; k++) {
+        const lx = -0.75 + k * 0.36
+        glow.box(k % 2 ? PALETTE.cyan : PALETTE.orange, [x + Math.cos(a) * lx, 1.02 + (k % 2) * 0.34, z - Math.sin(a) * lx], [0.14, 0.08, 0.04], [0, a, 0])
+      }
+      blob(x, z, 2.5)
+    }
+
+    // ---------- acoustic panels, record crates and antenna rods around the edge ----------
     for (let i = 0; i < 46; i++) {
       const a = r() * Math.PI * 2
       const d = 17.9 + r() * 2
       const x = Math.sin(a) * d
       const z = Math.cos(a) * d
-      if (Math.abs(a - Math.PI * 2) < 0.2 || a < 0.2) continue // keep gate clear
+      if (Math.abs(a - Math.PI * 2) < 0.2 || a < 0.2) continue // keep the doorway clear
       const k = r()
-      if (k < 0.35) metal.cyl(['#5b4b3c', '#47505a', '#6a3a22'][i % 3], [x, 0.35, z], 0.32, 2.4 + r() * 2, [Math.PI / 2, a + (r() - 0.5), 0], 10)
-      else if (k < 0.65) solid.box(['#4a3a2c', '#3c4446', '#5a3220', '#2f3a33'][i % 4], [x, 0.06 + r() * 0.3, z], [1.4 + r(), 0.08, 1 + r()], [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5])
-      else metal.beam('#5d5650', [x, 0.1, z], [x + (r() - 0.5) * 2, 0.6 + r(), z + (r() - 0.5) * 2], 0.16)
+      if (k < 0.45) {
+        solid.box(['#1a2248', '#252d55', '#2c285c', '#202852'][i % 4], [x, 1.1 + r() * 0.4, z], [1.2 + r() * 0.8, 2.1 + r() * 1.2, 0.12], [0, a, 0])
+      } else if (k < 0.75) {
+        const h = 1.5 + r() * 2.2
+        metal.cyl('#5f6590', [x, h / 2, z], 0.045, h, [0, 0, 0], 6)
+        glow.add(new THREE.SphereGeometry(0.07, 8, 6), i % 2 ? PALETTE.cyan : PALETTE.orange, [x, h + 0.05, z])
+      } else {
+        solid.box(['#202852', '#252d55', '#343b68'][i % 3], [x, 0.22 + r() * 0.18, z], [1.2 + r() * 0.7, 0.42, 0.8 + r() * 0.5], [0, r() * 3, 0])
+      }
       blob(x, z, 2.2)
     }
-    // covered car blob
+    // console shadow
     blob(COVERED_CAR.x, COVERED_CAR.z, 4.5, 11, -COVERED_CAR.rot)
     // zone slabs get a faint coloured pool so each place reads at a glance
     for (const z of ZONES) if (z.id === 'snack') pool(STANDS.snack[0], STANDS.snack[1], 4.2, PALETTE.amber, 0.25)
@@ -483,7 +539,7 @@ function Static() {
       )}
       {built.fence && (
         <mesh geometry={built.fence}>
-          <meshStandardMaterial map={tex.fence} alphaTest={0.45} side={THREE.DoubleSide} color="#8e8579" metalness={0.6} roughness={0.5} />
+          <meshStandardMaterial map={tex.fence} alphaTest={0.45} side={THREE.DoubleSide} color="#6f68a8" metalness={0.35} roughness={0.62} />
         </mesh>
       )}
       {built.blobs && (
@@ -503,13 +559,13 @@ function Static() {
       </mesh>
       {built.bulbs && <mesh geometry={built.bulbs} material={bulbMat} renderOrder={3} />}
       <lineSegments geometry={built.wire}>
-        <lineBasicMaterial color="#0c0a09" />
+        <lineBasicMaterial color="#111a38" />
       </lineSegments>
     </group>
   )
 }
 
-function CraneBeacon() {
+function AntennaBeacon() {
   const ref = useRef<THREE.MeshBasicMaterial>(null!)
   useFrame(({ clock }) => {
     ref.current.opacity = clock.elapsedTime % 1.6 < 0.25 ? 1 : 0.08
@@ -527,7 +583,7 @@ export default function Yard() {
     <group>
       <Sky />
       <Static />
-      <CraneBeacon />
+      <AntennaBeacon />
     </group>
   )
 }

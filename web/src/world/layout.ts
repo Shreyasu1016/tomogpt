@@ -9,13 +9,13 @@ export const BOT_R = 0.7
 export const NEST_R = 1.7
 
 export const PALETTE = {
-  bg: '#0f0e0c',
-  orange: '#ff7a1a',
-  cyan: '#3be2ff',
-  amber: '#ffb347',
-  pink: '#ff5d8f',
-  gold: '#ffd36b',
-  sodium: '#ffa64d',
+  bg: '#071022',
+  orange: '#ffbf87',
+  cyan: '#8ff5cf',
+  amber: '#ffd08a',
+  pink: '#b79cff',
+  gold: '#ffe0a3',
+  sodium: '#ffca9a',
 }
 
 export interface ZoneDef {
@@ -30,11 +30,11 @@ export interface ZoneDef {
 }
 
 export const ZONES: ZoneDef[] = [
-  { id: 'live', pos: [0, -15], standDist: 5, color: PALETTE.orange, verb: 'Go live', touchVerb: 'Tap to go live', labelY: 9.4, slab: 5.2 },
-  { id: 'snack', pos: [-13, -4.5], standDist: 4.4, color: PALETTE.amber, verb: 'Snack', touchVerb: 'Tap to snack', labelY: 6.2 },
-  { id: 'charge', pos: [13, -4.5], standDist: 3.8, color: PALETTE.cyan, verb: 'Charge', touchVerb: 'Tap to charge', labelY: 8.8 },
-  { id: 'play', pos: [11.5, 10], standDist: 4.6, color: PALETTE.pink, verb: 'Play', touchVerb: 'Tap to play', labelY: 5.4 },
-  { id: 'leaderboard', pos: [-11.5, 10], standDist: 4.6, color: PALETTE.gold, verb: 'See the hall', touchVerb: 'Tap to see the hall', labelY: 6.4 },
+  { id: 'live', pos: [0, -15], standDist: 5, color: PALETTE.orange, verb: 'Wake the signal', touchVerb: 'Tap to wake the signal', labelY: 9.4, slab: 5.2 },
+  { id: 'snack', pos: [-13, -4.5], standDist: 4.4, color: PALETTE.amber, verb: 'Feed', touchVerb: 'Tap to feed', labelY: 6.2 },
+  { id: 'charge', pos: [13, -4.5], standDist: 3.8, color: PALETTE.cyan, verb: 'Sunbeam charge', touchVerb: 'Tap for a sunbeam', labelY: 8.8 },
+  { id: 'play', pos: [11.5, 10], standDist: 4.6, color: PALETTE.pink, verb: 'Static chase', touchVerb: 'Tap to chase static', labelY: 5.4 },
+  { id: 'leaderboard', pos: [-11.5, 10], standDist: 4.6, color: PALETTE.gold, verb: 'Look skyward', touchVerb: 'Tap to look skyward', labelY: 6.4 },
 ]
 
 export const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z])) as Record<ZoneId, ZoneDef>

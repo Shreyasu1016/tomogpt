@@ -17,21 +17,31 @@ import { ErrorBox, SLOT_LABEL, Spinner, STAGE_LABEL, useIsDesktop } from './comm
 import { useToast } from './Toasts'
 import { useLeaderboard } from './useLeaderboard'
 import type { EmoteState } from './types'
+import type { TomoCareAction, TomoPet, TomoPetExtras } from '../tomo'
+import { CareSignatureCard, FieldNotesPanel, MemoryJarPanel, TinyWishCard } from './TomoPanels'
 
 export type PetState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; pet: PetView }
 
-const CARE_ZONES: readonly ZoneId[] = ['snack', 'charge', 'play']
-const isCare = (z: ZoneId | null): z is CareAction => !!z && CARE_ZONES.includes(z)
-const CARE_LABEL: Record<CareAction, string> = { snack: 'Snack', charge: 'Charge', play: 'Play' }
-const CARE_DONE: Record<CareAction, string> = {
-  snack: 'The owner gave you a snack.',
-  charge: 'The owner plugged you in to charge.',
-  play: 'The owner played with you.',
+const CARE_ZONES: readonly CareAction[] = ['snack', 'charge', 'play']
+const CARE_BUTTONS: readonly TomoCareAction[] = ['snack', 'charge', 'play', 'soothe']
+const isCare = (z: ZoneId | null): z is CareAction => !!z && (CARE_ZONES as readonly string[]).includes(z)
+const CARE_LABEL: Record<TomoCareAction, string> = { snack: 'Feed', charge: 'Sunbeam', play: 'Static chase', soothe: 'Hush hum' }
+const CARE_FULL: Record<TomoCareAction, string> = {
+  snack: 'Moon-bean snack',
+  charge: 'Sunbeam charge',
+  play: 'Static chase',
+  soothe: 'Hush hum',
 }
-const PICKUP: Record<PickupKind, { stat: 'belly' | 'battery' | 'mood'; label: string; color: string }> = {
-  bolt: { stat: 'belly', label: 'Belly', color: '#ffb347' },
-  cell: { stat: 'battery', label: 'Battery', color: '#3be2ff' },
-  gear: { stat: 'mood', label: 'Mood', color: '#ff5d8f' },
+const CARE_DONE: Record<TomoCareAction, string> = {
+  snack: 'You were given a moon-bean snack.',
+  charge: 'You rested in a warm sunbeam charge.',
+  play: 'You chased static around the radio room.',
+  soothe: 'A soft hush hum settled your signal.',
+}
+const PICKUP: Record<PickupKind, { stat: 'belly' | 'battery' | 'mood'; label: string; color: string; noun: string }> = {
+  bolt: { stat: 'belly', label: 'Fullness', color: '#ffbf87', noun: 'moon-bean' },
+  cell: { stat: 'battery', label: 'Energy', color: '#8ff5cf', noun: 'sunbeam mote' },
+  gear: { stat: 'mood', label: 'Mood', color: '#b79cff', noun: 'static spark' },
 }
 // If the world never reports arrival (bot stuck), still do the care after this long.
 const TRAVEL_TIMEOUT_MS = 9000
@@ -66,7 +76,7 @@ export default function Home({
   const desktop = useIsDesktop()
   const reduce = useReducedMotion()
   const board = useLeaderboard()
-  const pet = petState.kind === 'ok' ? petState.pet : null
+  const pet = petState.kind === 'ok' ? (petState.pet as TomoPet) : null
   const petRef = useRef(pet)
   petRef.current = pet
 
@@ -77,7 +87,7 @@ export default function Home({
   const headingRef = useRef<CareAction | null>(null)
   const travelTimer = useRef(0)
   const voiceZone = useRef<ZoneId | null>(null)
-  const [busy, setBusy] = useState<CareAction | null>(null)
+  const [busy, setBusy] = useState<TomoCareAction | null>(null)
   const busyRef = useRef(false)
   const [sheet, setSheet] = useState<'chat' | 'info' | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -135,7 +145,7 @@ export default function Home({
 
   // ---- care ----
   const runCare = useCallback(
-    async (action: CareAction) => {
+    async (action: TomoCareAction) => {
       if (busyRef.current) return
       busyRef.current = true
       setBusy(action)
@@ -147,7 +157,13 @@ export default function Home({
         void board.reload(true)
       } catch (err) {
         const e = err as ApiError
-        if (e.status !== 401) toast({ tone: 'error', title: `Couldn't ${action}`, detail: e.message })
+        if (e.status !== 401) {
+          toast({
+            tone: 'error',
+            title: action === 'soothe' ? 'Hush hum is still tuning' : `Couldn't ${CARE_LABEL[action].toLowerCase()}`,
+            detail: action === 'soothe' ? `${e.message} This care action is waiting for backend integration.` : e.message,
+          })
+        }
       } finally {
         busyRef.current = false
         setBusy(null)
@@ -193,6 +209,14 @@ export default function Home({
     [runCare, arrivedAt],
   )
   useEffect(() => () => window.clearTimeout(travelTimer.current), [])
+
+  const pressCare = useCallback(
+    (action: TomoCareAction) => {
+      if (action === 'soothe') void runCare(action)
+      else requestCare(action)
+    },
+    [runCare, requestCare],
+  )
 
   const goLive = useCallback(() => {
     setTravel({ zone: 'live', at: Date.now() })
@@ -242,9 +266,9 @@ export default function Home({
         toast({
           tone: 'meal',
           color: PICKUP[kind].color,
-          title: `+ ${kind}${gain && gain > 0 ? ` · ${PICKUP[kind].label} +${gain}` : ''}`,
+          title: `+ ${PICKUP[kind].noun}${gain && gain > 0 ? ` · ${PICKUP[kind].label} +${gain}` : ''}`,
         })
-        sendEvent(`You picked up a glowing ${kind}.`)
+        sendEvent(`You picked up a glowing ${PICKUP[kind].noun}.`)
       } catch (err) {
         const e = err as ApiError
         if (e.status !== 429 && e.status !== 401) toast({ tone: 'error', title: "Couldn't pick that up", detail: e.message })
@@ -265,12 +289,12 @@ export default function Home({
 
   // ---- hint ----
   let hint: ReactNode = null
-  if (live.status === 'connecting') hint = `Waking ${pet?.name ?? 'your bot'} up…`
+  if (live.status === 'connecting') hint = `Waking ${pet?.name ?? 'your Voltbit'} up…`
   else if (live.status === 'live')
     hint = (
       <>
-        Hold an object up to the camera and ask: “Want to eat this?”
-        <span className="block text-muted">Try saying: “Go charge yourself” or “Let’s go to the snack heap”</span>
+        Hold a small object up to the camera and ask: “Would you taste this?”
+        <span className="block text-muted">Try saying: “Catch a sunbeam” or “Let’s chase the static”</span>
       </>
     )
   else if (heading) hint = `Heading to the ${ZONE_LABEL[heading]}…`
@@ -279,8 +303,8 @@ export default function Home({
     hint = isCare(zone)
       ? `At the ${ZONE_LABEL[zone]}: ${verb} ${CARE_LABEL[zone]}`
       : zone === 'live'
-        ? `At the ${ZONE_LABEL[zone]}: ${verb} Go live`
-        : `At the ${ZONE_LABEL[zone]}: ${desktop ? 'press E' : 'tap the sign'} to see the top bots`
+        ? `At the ${ZONE_LABEL[zone]}: ${verb} Wake the signal`
+        : `At the ${ZONE_LABEL[zone]}: ${desktop ? 'press E' : 'tap the sign'} to see the brightest Voltbits`
   }
 
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] as const } }
@@ -317,13 +341,13 @@ export default function Home({
                 <PetChip pet={pet} onOpen={() => setSheet(sheet === 'info' ? null : 'info')} />
                 {desktop && (
                   <div className="hud-panel pointer-events-auto flex gap-1 p-1.5">
-                    <IconButton label="Chat" pressed={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} icon={<ChatIcon />} />
-                    <IconButton label="Bot info" pressed={sheet === 'info'} onClick={() => setSheet(sheet === 'info' ? null : 'info')} icon={<InfoIcon />} />
+                    <IconButton label="Signals" pressed={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} icon={<ChatIcon />} />
+                    <IconButton label="Voltbit info" pressed={sheet === 'info'} onClick={() => setSheet(sheet === 'info' ? null : 'info')} icon={<InfoIcon />} />
                   </div>
                 )}
               </div>
             ) : (
-              <a href="#/" className="hud-panel pointer-events-auto px-3.5 py-2.5" aria-label="Kabaadi Bot">
+              <a href="#/" className="hud-panel pointer-events-auto px-3.5 py-2.5" aria-label="TOMO">
                 <LogoMark />
               </a>
             )}
@@ -331,7 +355,7 @@ export default function Home({
           <div className="flex items-start gap-2">
             {showHud && pet && desktop && (
               <div className="hud-panel w-[360px] px-4 py-3">
-                <StatMeters stats={pet.stats} />
+                <StatMeters stats={pet.stats} extras={pet as TomoPetExtras} />
               </div>
             )}
             <Menu
@@ -349,7 +373,7 @@ export default function Home({
         {!desktop && showHud && pet && (
           <div className="absolute inset-x-3 top-[104px] flex flex-col gap-2">
             <div className="hud-panel px-3.5 py-2.5">
-              <StatMeters stats={pet.stats} />
+              <StatMeters stats={pet.stats} extras={pet as TomoPetExtras} />
             </div>
             {liveActive && <LiveCard live={live} petName={pet.name} videoRef={videoRefCb} onGoLive={goLive} compact />}
             {liveActive && <Transcript lines={live.transcript} petName={pet.name} />}
@@ -366,14 +390,14 @@ export default function Home({
         {petState.kind === 'loading' && (
           <div className="absolute inset-x-0 bottom-10 flex justify-center">
             <div className="hud-panel px-4 py-3">
-              <Spinner label="Finding your bot" />
+              <Spinner label="Finding your Voltbit" />
             </div>
           </div>
         )}
         {petState.kind === 'error' && (
           <div className="absolute inset-x-4 bottom-10 mx-auto max-w-[420px]">
             <div className="hud-panel pointer-events-auto p-1">
-              <ErrorBox title="Couldn't load your bot" message={petState.message} onRetry={reloadPet} />
+              <ErrorBox title="Couldn't load your Voltbit" message={petState.message} onRetry={reloadPet} />
             </div>
           </div>
         )}
@@ -405,8 +429,8 @@ export default function Home({
                 <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3">
                   {hint && <HintPill>{hint}</HintPill>}
                   <div className="hud-panel pointer-events-auto flex items-stretch gap-2 p-2">
-                    {CARE_ZONES.map((z) => (
-                      <CareButton key={z} action={z as CareAction} busy={busy} heading={heading} here={zone === z} onPress={requestCare} />
+                    {CARE_BUTTONS.map((action) => (
+                      <CareButton key={action} action={action} busy={busy} heading={heading} here={zone === action} onPress={pressCare} />
                     ))}
                   </div>
                 </div>
@@ -426,15 +450,15 @@ export default function Home({
                   <div className="flex gap-2">
                     {!liveActive && (
                       <button type="button" className="btn btn-primary pointer-events-auto flex-1 !px-3" onClick={goLive}>
-                        Go live
+                        Wake signal
                       </button>
                     )}
-                    <IconButton label="Chat" pressed={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} icon={<ChatIcon />} square />
-                    <IconButton label="Bot info" pressed={sheet === 'info'} onClick={() => setSheet(sheet === 'info' ? null : 'info')} icon={<InfoIcon />} square />
+                    <IconButton label="Signals" pressed={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} icon={<ChatIcon />} square />
+                    <IconButton label="Voltbit info" pressed={sheet === 'info'} onClick={() => setSheet(sheet === 'info' ? null : 'info')} icon={<InfoIcon />} square />
                   </div>
-                  <div className="hud-panel pointer-events-auto grid grid-cols-3 gap-1.5 p-1.5">
-                    {CARE_ZONES.map((z) => (
-                      <CareButton key={z} action={z as CareAction} busy={busy} heading={heading} here={zone === z} onPress={requestCare} small />
+                  <div className="hud-panel pointer-events-auto grid grid-cols-4 gap-1.5 p-1.5">
+                    {CARE_BUTTONS.map((action) => (
+                      <CareButton key={action} action={action} busy={busy} heading={heading} here={zone === action} onPress={pressCare} small />
                     ))}
                   </div>
                 </div>
@@ -448,22 +472,22 @@ export default function Home({
             className="btn btn-ghost pointer-events-auto absolute right-3 bottom-[204px] !min-h-10 text-[13px] md:hidden"
             onClick={() => void shake.requestPermission()}
           >
-            Enable shake to play
+            Enable shake for static chase
           </button>
         )}
       </div>
 
       {pet && (
         <>
-          <Sheet open={sheet === 'chat' && showHud} onClose={closeSheet} title={`Chat with ${pet.name}`}>
+          <Sheet open={sheet === 'chat' && showHud} onClose={closeSheet} title={`Signal chat with ${pet.name}`}>
             <ChatPanel petName={pet.name} onPet={setPet} msgs={chat} setMsgs={setChat} />
           </Sheet>
-          <Sheet open={sheet === 'info' && showHud} onClose={closeSheet} title="Bot info">
+          <Sheet open={sheet === 'info' && showHud} onClose={closeSheet} title="Voltbit info">
             <InfoBody pet={pet} />
           </Sheet>
         </>
       )}
-      <Sheet open={boardOpen} onClose={closeBoard} title="Hall of bots">
+      <Sheet open={boardOpen} onClose={closeBoard} title="The Listening Sky">
         <LeaderboardPanel state={board.state} onRetry={() => void board.reload()} me={user.username} />
       </Sheet>
     </>
@@ -475,11 +499,13 @@ export default function Home({
 function LogoMark() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="block">
-      <rect x="3" y="6" width="18" height="14" rx="4" fill="#ff7a1a" />
-      <rect x="11" y="1.5" width="2" height="5" rx="1" fill="#ff7a1a" />
-      <circle cx="12" cy="2" r="1.6" fill="#3be2ff" />
-      <circle cx="8.5" cy="12.5" r="2" fill="#0f0e0c" />
-      <circle cx="15.5" cy="12.5" r="2" fill="#0f0e0c" />
+      <rect x="3" y="6" width="18" height="14" rx="5" fill="#ffbf87" />
+      <path d="M12 6V2.8" stroke="#8ff5cf" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="2" r="1.5" fill="#8ff5cf" />
+      <circle cx="8.5" cy="12.5" r="1.8" fill="#071022" />
+      <circle cx="15.5" cy="12.5" r="1.8" fill="#071022" />
+      <path d="M8 17c1.2-1 2.4-1.5 4-1.5s2.8.5 4 1.5" fill="none" stroke="#071022" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5 9.5c1-1.3 2-2 3.2-2.2M19 9.5c-1-1.3-2-2-3.2-2.2" fill="none" stroke="#071022" strokeWidth="1.1" strokeLinecap="round" opacity="0.55" />
     </svg>
   )
 }
@@ -503,7 +529,7 @@ function PetChip({ pet, onOpen }: { pet: PetView; onOpen: () => void }) {
       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" className="ml-1 shrink-0 text-muted">
         <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="sr-only">Open bot info</span>
+      <span className="sr-only">Open Voltbit info</span>
     </button>
   )
 }
@@ -537,7 +563,7 @@ function HintPill({ children }: { children: ReactNode }) {
   )
 }
 
-const CARE_ICON: Record<CareAction, ReactNode> = {
+const CARE_ICON: Record<TomoCareAction, ReactNode> = {
   snack: (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -557,9 +583,14 @@ const CARE_ICON: Record<CareAction, ReactNode> = {
       <path d="M4.5 9.5c5 1.5 10 1.5 15 0M4.5 14.5c5-1.5 10-1.5 15 0" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   ),
+  soothe: (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 12h2M7 9.5v5M11 6v12M15 8.5v7M19 11v2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  ),
 }
-const CARE_COLOR: Record<CareAction, string> = { snack: '#ffb347', charge: '#3be2ff', play: '#ff5d8f' }
-const CARE_GAIN: Record<CareAction, string> = { snack: '+ Belly', charge: '+ Battery', play: '+ Mood' }
+const CARE_COLOR: Record<TomoCareAction, string> = { snack: '#ffbf87', charge: '#8ff5cf', play: '#b79cff', soothe: '#d9c8ff' }
+const CARE_GAIN: Record<TomoCareAction, string> = { snack: '+ Fullness', charge: '+ Energy', play: '+ Mood', soothe: '+ Bond' }
 
 function CareButton({
   action,
@@ -569,11 +600,11 @@ function CareButton({
   onPress,
   small,
 }: {
-  action: CareAction
-  busy: CareAction | null
+  action: TomoCareAction
+  busy: TomoCareAction | null
   heading: CareAction | null
   here: boolean
-  onPress: (a: CareAction) => void
+  onPress: (a: TomoCareAction) => void
   small?: boolean
 }) {
   const working = busy === action
@@ -586,6 +617,8 @@ function CareButton({
       onClick={() => onPress(action)}
       disabled={busy !== null && !working}
       aria-busy={working || going}
+      aria-label={CARE_FULL[action]}
+      title={CARE_FULL[action]}
     >
       <span style={{ color: CARE_COLOR[action] }} className="grid h-6 place-items-center">
         {working || going ? <span className="spinner" aria-hidden="true" /> : CARE_ICON[action]}
@@ -631,7 +664,7 @@ function InfoIcon() {
   )
 }
 
-function InfoBody({ pet }: { pet: PetView }) {
+function InfoBody({ pet }: { pet: TomoPet }) {
   return (
     <div className="flex flex-col gap-7">
       <section>
@@ -639,8 +672,12 @@ function InfoBody({ pet }: { pet: PetView }) {
         <p className="font-display mt-1 text-[22px] leading-tight font-bold text-orange">{pet.personality.archetype}</p>
         <p className="mt-1 text-[15px] text-muted">{pet.personality.line}</p>
       </section>
+      <CareSignatureCard pet={pet} />
+      <TinyWishCard pet={pet} />
       <BuiltFrom parts={pet.parts} />
       <MealsLog meals={pet.meals.recent} total={pet.meals.total} />
+      <MemoryJarPanel pet={pet} />
+      <FieldNotesPanel pet={pet} />
     </div>
   )
 }
@@ -693,7 +730,7 @@ function Menu({
     try {
       const res = await api.timeskip(hours)
       setPet(res.pet)
-      toast({ tone: 'info', title: `Skipped ${hours} hour${hours === 1 ? '' : 's'}`, detail: 'Stats dropped like real time passed.' })
+      toast({ tone: 'info', title: `Skipped ${hours} hour${hours === 1 ? '' : 's'}`, detail: 'Fullness, Energy and Mood drifted as if time passed.' })
     } catch (err) {
       const e = err as ApiError
       if (e.status !== 401) toast({ tone: 'error', title: "Couldn't fast-forward", detail: e.message })
@@ -732,12 +769,12 @@ function Menu({
               Signed in as <span className="text-muted">@{user.username}</span>
             </p>
             <a href="#/leaderboard" onClick={() => setOpen(false)} className="menu-item">
-              Leaderboard
+              The Listening Sky
             </a>
             {canSkip && (
               <div className="mt-1 rounded-[10px] border border-dashed border-line-strong p-3">
                 <p className="eyebrow">Fast-forward time (demo)</p>
-                <p className="mt-0.5 text-[12px] text-dim">See how stats drop while you're away.</p>
+                <p className="mt-0.5 text-[12px] text-dim">See how Fullness, Energy and Mood drift while you're away.</p>
                 <div className="mt-2 flex gap-2">
                   <label htmlFor="ff-hours" className="sr-only">
                     Hours to skip

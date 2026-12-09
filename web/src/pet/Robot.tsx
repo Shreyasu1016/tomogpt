@@ -25,10 +25,10 @@ export interface RobotInputs {
 }
 
 const SLOTS: Slot[] = ['belly', 'antenna', 'wings', 'eyes', 'scarf', 'shield', 'visor', 'badge']
-const CYAN = '#3be2ff'
-const AMBER = '#ffb347'
-const ORANGE = '#ff7a1a'
-const PINK = '#ff5d8f'
+const CYAN = '#8ff5cf'
+const AMBER = '#ffbf87'
+const ORANGE = '#ffbf87'
+const PINK = '#b79cff'
 const RED = '#ff3b2f'
 
 const STAGE_SCALE: Record<Stage, number> = { egg: 0.9, bitling: 0.74, bot: 1, mech: 1.14 }
@@ -99,18 +99,18 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
     const basic = (color: string) => new THREE.MeshBasicMaterial({ color, toneMapped: false })
     const stripe = makeStripeTexture()
     return {
-      steel: toon('#d9793a'), // torso: rust orange
-      tin: toon('#e9dfc8'), // head + arms: tin cream
-      steelDark: toon('#6e5a4c'),
-      rust: toon('#4f9f9a'), // teal patches
-      olive: toon('#e8b64c'), // mustard patch
-      orange: toon('#e0604a'), // coral bolts / ears
-      rubber: toon('#4a3a30'),
-      brass: toon('#f0b440'),
-      rivet: toon('#8c5a36'),
+      steel: toon('#ffbf87'), // torso: warm apricot enamel
+      tin: toon('#f6ead4'), // head + arms: warm cream
+      steelDark: toon('#343b68'),
+      rust: toon('#8ff5cf'), // mint signal patches
+      olive: toon('#ffd08a'), // soft amber patch
+      orange: toon('#b79cff'), // violet bolts / ears
+      rubber: toon('#171d3d'),
+      brass: toon('#ffd08a'),
+      rivet: toon('#5f6590'),
       hazard: toon('#ffffff', { map: stripe }),
-      screen: toon('#12302f', { emissive: new THREE.Color('#0b3a42'), emissiveIntensity: 0.5 }),
-      bezel: toon('#3b2f28'),
+      screen: toon('#0d2030', { emissive: new THREE.Color('#0b3d39'), emissiveIntensity: 0.5 }),
+      bezel: toon('#202852'),
       eye: basic(CYAN),
       eyeHalo: new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
       highlight: basic('#ffffff'),
@@ -120,11 +120,11 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
       earRing: new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
       chargeRing: new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }),
       bat: [0, 1, 2, 3].map(() => basic(CYAN)),
-      batFrame: toon('#2b1d14'),
+      batFrame: toon('#182042'),
       inkLine: new THREE.LineBasicMaterial({ color: INK }),
       inkHull: new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, toneMapped: false }),
       eggCore: basic(AMBER),
-      shell: ['#e9dfc8', '#4f9f9a', '#d9793a', '#e0604a'].map((c) => toon(c, { side: THREE.DoubleSide })),
+      shell: ['#f6ead4', '#8ff5cf', '#ffbf87', '#b79cff'].map((c) => toon(c, { side: THREE.DoubleSide })),
     }
   }, [])
 
@@ -629,7 +629,7 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
     M.eyeHalo.color.copy(eyeCol)
     M.eyeHalo.opacity = (eyesPart ? 0.35 : 0.12) + eyeBoost * 0.3 + lvl * 0.15
     M.screen.emissiveIntensity = 0.45 + lvl * 1.3 + eyeBoost * 0.8
-    M.screen.emissive.set(eyeBoost > 0.05 ? CYAN : '#0b3a42').multiplyScalar(eyeBoost > 0.05 ? 0.25 : 1)
+    M.screen.emissive.set(eyeBoost > 0.05 ? CYAN : '#0b3d39').multiplyScalar(eyeBoost > 0.05 ? 0.25 : 1)
 
     const openY = E.eyeOpen * (1 - blink)
     const mode = st.eyeMode
@@ -667,7 +667,7 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
     M.bat.forEach((m, i) => {
       if (chargeT >= 0) m.color.set(CYAN).multiplyScalar(i <= (chargeT / 1.2) * 4 ? 1.4 : 0.15)
       else if (low) m.color.set(RED).multiplyScalar(i === 0 && blinkOn ? 1.6 : 0.12)
-      else m.color.set(i < lit ? CYAN : '#1b2a2c')
+      else m.color.set(i < lit ? CYAN : '#182042')
     })
     const batPulse = low ? 1.45 + 0.1 * Math.sin(t * Math.PI * 3) : 1
     r.battery.current.scale.setScalar(damp(r.battery.current.scale.x, batPulse, 8, dt))
@@ -881,7 +881,7 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
                       <group rotation={[0, -0.7, 0]}>
                         <mesh rotation={[Math.PI / 2, 0, 0]}>
                           <cylinderGeometry args={[0.19, 0.19, 0.04, 6]} />
-                          <meshToonMaterial gradientMap={GRADIENT} color={col('shield', '#3aa0ff')} />
+                          <meshToonMaterial gradientMap={GRADIENT} color={col('shield', '#8ff5cf')} />
                         </mesh>
                         <mesh position={[0, 0, 0.025]} rotation={[Math.PI / 2, 0, 0]}>
                           <cylinderGeometry args={[0.15, 0.15, 0.02, 6]} />
@@ -889,7 +889,7 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
                         </mesh>
                         <mesh position={[0, 0, 0.04]} scale={[1, 1, 0.5]}>
                           <sphereGeometry args={[0.05, 12, 8]} />
-                          <meshToonMaterial gradientMap={GRADIENT} color={col('shield', '#3aa0ff')} />
+                          <meshToonMaterial gradientMap={GRADIENT} color={col('shield', '#8ff5cf')} />
                         </mesh>
                       </group>
                     </group>
@@ -960,23 +960,23 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
             <group ref={slotRef.scarf} position={[0, 0.9, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.25, 1, 1]}>
                 <torusGeometry args={[0.3, 0.085, 8, 24]} />
-                <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#e2483d')} />
+                <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#b79cff')} />
               </mesh>
               <group position={[0.2, -0.03, 0.33]}>
                 <mesh>
                   <sphereGeometry args={[0.07, 10, 8]} />
-                  <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#e2483d')} />
+                  <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#b79cff')} />
                 </mesh>
                 <group ref={r.tailA}>
                   <mesh position={[0, -0.15, 0]}>
                     <boxGeometry args={[0.1, 0.28, 0.03]} />
-                    <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#e2483d')} />
+                    <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#b79cff')} />
                   </mesh>
                 </group>
                 <group ref={r.tailB}>
                   <mesh position={[0.02, -0.12, -0.01]}>
                     <boxGeometry args={[0.09, 0.22, 0.03]} />
-                    <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#e2483d')} />
+                    <meshToonMaterial gradientMap={GRADIENT} color={col('scarf', '#b79cff')} />
                   </mesh>
                 </group>
               </group>
@@ -1059,17 +1059,17 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
                   </mesh>
                   <mesh position={[0, 0.25, 0]}>
                     <cylinderGeometry args={[0.022, 0.03, 0.42, 8]} />
-                    <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#c0c0c0')} />
+                    <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#d9c8ff')} />
                   </mesh>
                   {[0.12, 0.18, 0.24].map((y) => (
                     <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
                       <torusGeometry args={[0.055, 0.014, 6, 14]} />
-                      <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#c0c0c0')} />
+                      <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#d9c8ff')} />
                     </mesh>
                   ))}
                   <mesh position={[0, 0.5, 0]}>
                     <sphereGeometry args={[0.08, 14, 10]} />
-                    <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#c0c0c0')} />
+                    <meshToonMaterial gradientMap={GRADIENT} color={col('antenna', '#d9c8ff')} />
                   </mesh>
                   <mesh position={[0, 0.6, 0]} material={M.bulb}>
                     <sphereGeometry args={[0.035, 10, 8]} />
@@ -1100,13 +1100,13 @@ export default function Robot({ inputs }: { inputs: React.MutableRefObject<Robot
               <group ref={slotRef.visor} position={[0, 0.54, 0]}>
                 <mesh position={[0, 0, -0.42]}>
                   <cylinderGeometry args={[0.92, 0.92, 0.3, 28, 1, true, -0.72, 1.44]} />
-                  <meshToonMaterial gradientMap={GRADIENT} color={col('visor', '#8fe3ff')} transparent opacity={0.3} side={THREE.DoubleSide} depthWrite={false} />
+                  <meshToonMaterial gradientMap={GRADIENT} color={col('visor', '#8ff5cf')} transparent opacity={0.3} side={THREE.DoubleSide} depthWrite={false} />
                 </mesh>
                 {[-1, 1].map((sd) => (
                   <group key={sd}>
                     <mesh position={[0, sd * 0.155, -0.42]}>
                       <cylinderGeometry args={[0.925, 0.925, 0.025, 28, 1, true, -0.72, 1.44]} />
-                      <meshToonMaterial gradientMap={GRADIENT} color={col('visor', '#8fe3ff')} side={THREE.DoubleSide} />
+                      <meshToonMaterial gradientMap={GRADIENT} color={col('visor', '#8ff5cf')} side={THREE.DoubleSide} />
                     </mesh>
                     <mesh position={[sd * 0.6, 0, 0.26]} rotation={[0, 0, Math.PI / 2]} material={M.brass}>
                       <cylinderGeometry args={[0.05, 0.05, 0.06, 10]} />

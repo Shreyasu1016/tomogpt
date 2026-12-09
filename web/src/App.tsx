@@ -60,7 +60,7 @@ function Shell() {
     setUnauthorizedHandler(() => {
       if (authRef.current.kind !== 'in') return
       authRef.current = { kind: 'out' }
-      toast({ tone: 'info', title: 'Session expired', detail: 'Log in again to see your bot.' })
+      toast({ tone: 'info', title: 'Session expired', detail: 'Log in again to see your Voltbit.' })
       setAuth({ kind: 'out' })
       setPetState({ kind: 'loading' })
       setEmote(null)
@@ -132,7 +132,7 @@ function Shell() {
   return <Outside auth={auth} route={route} onRetry={() => void checkSession()} onAuthed={(u) => setAuth({ kind: 'in', user: u })} />
 }
 
-/** Logged out (or still checking): the yard as a cinematic backdrop with the pitch and auth over it. */
+/** Logged out (or still checking): the radio room as a cinematic backdrop with the pitch and auth over it. */
 function Outside({
   auth,
   route,
@@ -156,19 +156,19 @@ function Outside({
       {auth.kind === 'loading' && (
         <div className="fixed inset-x-0 bottom-10 z-10 flex justify-center">
           <div className="hud-panel px-4 py-3">
-            <Spinner label="Opening the workshop" />
+            <Spinner label="Opening the radio room" />
           </div>
         </div>
       )}
       {auth.kind === 'error' && (
         <div className="fixed inset-x-4 bottom-10 z-10 mx-auto max-w-[420px]">
           <div className="hud-panel p-1">
-            <ErrorBox title="Can't reach the workshop" message={auth.message} onRetry={onRetry} />
+            <ErrorBox title="Can't reach the radio room" message={auth.message} onRetry={onRetry} />
           </div>
         </div>
       )}
       {auth.kind === 'out' && <Landing onAuthed={onAuthed} />}
-      <Sheet open={route === 'leaderboard'} onClose={closeBoard} title="Hall of bots" side="right">
+      <Sheet open={route === 'leaderboard'} onClose={closeBoard} title="The Listening Sky" side="right">
         <LeaderboardPanel state={board.state} onRetry={() => void board.reload()} me={null} />
       </Sheet>
     </>

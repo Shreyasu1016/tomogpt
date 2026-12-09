@@ -107,83 +107,94 @@ export function makeGroundTexture() {
   const [c, g] = canvas(N, N)
   const r = rng(11)
   const P = (x: number, z: number) => [(x + GROUND_SIZE / 2) * S, (z + GROUND_SIZE / 2) * S] as const
-  g.fillStyle = '#1b1815'
+  g.fillStyle = '#101830'
   g.fillRect(0, 0, N, N)
-  // soft mottling
+  // midnight-blue carpet mottling with soft violet shadows
   for (let i = 0; i < 900; i++) {
-    const v = 20 + Math.floor(r() * 22)
-    g.fillStyle = `rgba(${v + 6},${v + 2},${v - 2},${0.12 + r() * 0.2})`
+    const blue = 22 + Math.floor(r() * 24)
+    const violet = 34 + Math.floor(r() * 34)
+    g.fillStyle = `rgba(${blue},${blue + 8},${violet + 28},${0.1 + r() * 0.18})`
     g.beginPath()
     g.ellipse(r() * N, r() * N, 4 + r() * 30, 3 + r() * 20, r() * 3, 0, Math.PI * 2)
     g.fill()
   }
-  // compacted paths from the plaza to each zone
+  // signal paths from the room centre to each ritual corner
   g.lineCap = 'round'
   for (const z of ZONES) {
     const [sx, sz] = STANDS[z.id]
     const [ax, ay] = P(0, 0)
     const [bx, by] = P(sx, sz)
-    g.strokeStyle = 'rgba(70,60,50,0.55)'
-    g.lineWidth = 3.2 * S
+    g.strokeStyle = 'rgba(44,55,104,0.72)'
+    g.lineWidth = 3.0 * S
     g.beginPath()
     g.moveTo(ax, ay)
     g.lineTo(bx, by)
     g.stroke()
-    // tyre tracks
-    g.strokeStyle = 'rgba(12,10,9,0.35)'
-    g.lineWidth = 0.18 * S
-    const dx = bx - ax
-    const dy = by - ay
-    const l = Math.hypot(dx, dy) || 1
-    const nx = (-dy / l) * 0.45 * S
-    const ny = (dx / l) * 0.45 * S
-    for (const s of [-1, 1]) {
-      g.beginPath()
-      g.moveTo(ax + nx * s, ay + ny * s)
-      g.lineTo(bx + nx * s, by + ny * s)
-      g.stroke()
-    }
-  }
-  // central plaza
-  {
-    const [x, y] = P(0, 0)
-    g.fillStyle = 'rgba(60,54,47,0.75)'
-    g.beginPath()
-    g.arc(x, y, 5.2 * S, 0, Math.PI * 2)
-    g.fill()
-    g.strokeStyle = 'rgba(255,179,71,0.25)'
+    // a thin luminous carrier wave inside each path
+    g.strokeStyle = z.id === 'charge' ? 'rgba(143,245,207,0.32)' : z.id === 'snack' ? 'rgba(255,191,135,0.3)' : 'rgba(183,156,255,0.28)'
     g.lineWidth = 0.12 * S
-    g.setLineDash([0.6 * S, 0.5 * S])
+    g.setLineDash([0.5 * S, 0.34 * S])
     g.beginPath()
-    g.arc(x, y, 4.6 * S, 0, Math.PI * 2)
+    g.moveTo(ax, ay)
+    g.lineTo(bx, by)
     g.stroke()
     g.setLineDash([])
   }
-  // concrete slabs with seams around landmarks
+  // central listening rug
+  {
+    const [x, y] = P(0, 0)
+    g.fillStyle = 'rgba(29,35,76,0.88)'
+    g.beginPath()
+    g.arc(x, y, 5.2 * S, 0, Math.PI * 2)
+    g.fill()
+    for (const [rad, color] of [[4.65, 'rgba(255,208,138,0.32)'], [3.7, 'rgba(143,245,207,0.2)'], [2.65, 'rgba(183,156,255,0.2)']] as const) {
+      g.strokeStyle = color
+      g.lineWidth = 0.1 * S
+      g.setLineDash([0.45 * S, 0.35 * S])
+      g.beginPath()
+      g.arc(x, y, rad * S, 0, Math.PI * 2)
+      g.stroke()
+    }
+    g.setLineDash([])
+  }
+  // darker circular mats beneath landmarks
   for (const z of ZONES) {
     const [x, y] = P(z.pos[0], z.pos[1])
-    g.fillStyle = 'rgba(58,53,48,0.7)'
+    g.fillStyle = 'rgba(31,38,78,0.76)'
     g.beginPath()
     g.arc(x, y, (z.slab ?? 4.5) * S, 0, Math.PI * 2)
     g.fill()
   }
-  // oil stains and puddles
+  // soft violet contact shadows and worn patches
   for (let i = 0; i < 40; i++) {
     const x = r() * N
     const y = r() * N
     const rad = 0.4 * S + r() * 1.4 * S
     const gr = g.createRadialGradient(x, y, 0, x, y, rad)
-    gr.addColorStop(0, `rgba(6,6,8,${0.35 + r() * 0.3})`)
-    gr.addColorStop(1, 'rgba(6,6,8,0)')
+    gr.addColorStop(0, `rgba(23,18,55,${0.34 + r() * 0.24})`)
+    gr.addColorStop(1, 'rgba(23,18,55,0)')
     g.fillStyle = gr
     g.beginPath()
     g.ellipse(x, y, rad, rad * (0.5 + r() * 0.5), r() * 3, 0, Math.PI * 2)
     g.fill()
   }
-  // grit specks
+  // tiny analogue waveform doodles woven into the carpet
+  for (let i = 0; i < 34; i++) {
+    const x = r() * N
+    const y = r() * N
+    const len = 18 + r() * 42
+    g.strokeStyle = r() > 0.5 ? 'rgba(143,245,207,0.11)' : 'rgba(255,191,135,0.1)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.moveTo(x, y)
+    for (let k = 1; k <= 6; k++) g.lineTo(x + (len / 6) * k, y + (r() - 0.5) * 9)
+    g.stroke()
+  }
+  // gentle grain and star-like dust
   for (let i = 0; i < 5000; i++) {
-    const v = r() > 0.5 ? 70 + r() * 50 : 8
-    g.fillStyle = `rgba(${v},${v * 0.92},${v * 0.85},${0.25 + r() * 0.35})`
+    const warm = r() > 0.72
+    const v = warm ? 150 + r() * 80 : 45 + r() * 50
+    g.fillStyle = warm ? `rgba(${v},${v * 0.86},${v * 0.66},${0.16 + r() * 0.2})` : `rgba(${v * 0.7},${v * 0.82},${v + 45},${0.16 + r() * 0.22})`
     g.fillRect(r() * N, r() * N, 1 + r() * 1.5, 1 + r() * 1.5)
   }
   const t = tex(c)
@@ -220,17 +231,29 @@ export function makeGlowTexture() {
 export function makeFenceTexture() {
   const [c, g] = canvas(128, 128)
   g.clearRect(0, 0, 128, 128)
-  g.strokeStyle = 'rgba(190,180,165,0.95)'
-  g.lineWidth = 2.2
-  for (let i = -128; i < 256; i += 16) {
+  // acoustic wall slats with small signal lights; transparent gaps keep depth in the room boundary
+  for (let x = 0; x < 128; x += 16) {
+    g.fillStyle = 'rgba(105,96,156,0.82)'
+    g.fillRect(x + 3, 0, 7, 128)
+    g.fillStyle = 'rgba(246,234,212,0.28)'
+    g.fillRect(x + 4, 0, 1, 128)
+  }
+  g.strokeStyle = 'rgba(143,245,207,0.5)'
+  g.lineWidth = 1.5
+  for (const y of [32, 78]) {
     g.beginPath()
-    g.moveTo(i, 0)
-    g.lineTo(i + 128, 128)
+    for (let x = 0; x <= 128; x += 8) {
+      const yy = y + Math.sin(x * 0.35) * 4
+      if (x === 0) g.moveTo(x, yy)
+      else g.lineTo(x, yy)
+    }
     g.stroke()
+  }
+  g.fillStyle = 'rgba(255,191,135,0.8)'
+  for (let x = 8; x < 128; x += 32) {
     g.beginPath()
-    g.moveTo(i, 128)
-    g.lineTo(i + 128, 0)
-    g.stroke()
+    g.arc(x, 108, 2.2, 0, Math.PI * 2)
+    g.fill()
   }
   const t = tex(c)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
@@ -244,26 +267,45 @@ export function makeSkylineTexture() {
   const [c, g] = canvas(W, H)
   const r = rng(5)
   g.clearRect(0, 0, W, H)
+  // A distant wraparound shelf of radios, receivers and antenna silhouettes.
   let x = 0
   while (x < W) {
-    const w = 20 + r() * 70
-    const h = 18 + r() * r() * 120
-    g.fillStyle = r() > 0.5 ? '#0b0a0a' : '#0e0c0b'
+    const w = 34 + r() * 88
+    const h = 28 + r() * r() * 112
+    g.fillStyle = r() > 0.5 ? '#080d1f' : '#0d132b'
     g.fillRect(x, H - h, w, h)
-    // windows
-    for (let wy = H - h + 6; wy < H - 4; wy += 7) {
-      for (let wx = x + 4; wx < x + w - 4; wx += 6) {
-        if (r() > 0.9) {
-          g.fillStyle = r() > 0.8 ? 'rgba(59,226,255,0.7)' : 'rgba(255,179,71,0.75)'
-          g.fillRect(wx, wy, 2, 3)
+    // tuner strip
+    if (w > 42 && h > 40) {
+      const ty = H - h + 10 + r() * Math.max(4, h * 0.35)
+      g.fillStyle = 'rgba(246,234,212,0.16)'
+      g.fillRect(x + 7, ty, w - 14, 5)
+      g.fillStyle = r() > 0.5 ? 'rgba(143,245,207,0.75)' : 'rgba(255,191,135,0.78)'
+      g.fillRect(x + 9 + r() * (w - 22), ty + 1, 3, 3)
+    }
+    // dial lamps and tiny frequency windows
+    for (let wy = H - h + 8; wy < H - 6; wy += 10) {
+      for (let wx = x + 6; wx < x + w - 5; wx += 9) {
+        if (r() > 0.88) {
+          g.fillStyle = r() > 0.72 ? 'rgba(143,245,207,0.7)' : 'rgba(255,191,135,0.72)'
+          g.beginPath()
+          g.arc(wx, wy, 1.6 + r(), 0, Math.PI * 2)
+          g.fill()
         }
       }
     }
-    if (h > 90 && r() > 0.4) {
-      g.fillStyle = '#ff3b2f'
-      g.fillRect(x + w / 2 - 1.5, H - h - 3, 3, 3)
+    // antenna pins with apricot tips
+    if (h > 78 && r() > 0.35) {
+      const ax = x + w * (0.25 + r() * 0.5)
+      g.strokeStyle = 'rgba(105,96,156,0.8)'
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(ax, H - h)
+      g.lineTo(ax + (r() - 0.5) * 10, H - h - 22 - r() * 18)
+      g.stroke()
+      g.fillStyle = '#ffbf87'
+      g.fillRect(ax - 1.5, H - h - 25, 3, 3)
     }
-    x += w + r() * 6
+    x += w + r() * 8
   }
   const t = tex(c)
   t.wrapS = THREE.RepeatWrapping

@@ -11,17 +11,17 @@ export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect x="3" y="6" width="18" height="14" rx="4" fill="#ff7a1a" />
-        <rect x="11" y="1.5" width="2" height="5" rx="1" fill="#ff7a1a" />
-        <circle cx="12" cy="2" r="1.6" fill="#3be2ff" />
-        <circle cx="8.5" cy="12.5" r="2" fill="#0f0e0c" />
-        <circle cx="15.5" cy="12.5" r="2" fill="#0f0e0c" />
-        <rect x="8" y="16.2" width="8" height="1.6" rx="0.8" fill="#0f0e0c" />
+        <rect x="3" y="6" width="18" height="14" rx="5" fill="#ffbf87" />
+        <path d="M12 6V2.8" stroke="#8ff5cf" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="2" r="1.5" fill="#8ff5cf" />
+        <circle cx="8.5" cy="12.5" r="1.8" fill="#071022" />
+        <circle cx="15.5" cy="12.5" r="1.8" fill="#071022" />
+        <path d="M8 17c1.2-1 2.4-1.5 4-1.5s2.8.5 4 1.5" fill="none" stroke="#071022" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
       <span
         className={`font-display font-extrabold leading-none whitespace-nowrap ${size === 'lg' ? 'text-[22px]' : 'text-[17px]'}`}
       >
-        Kabaadi Bot
+        TOMO
       </span>
     </span>
   )
@@ -101,32 +101,32 @@ export function useAnimatedNumber(target: number, ms = 700) {
 }
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  egg: 'Scrap egg',
-  bitling: 'Bitling',
-  bot: 'Bot',
-  mech: 'Mech',
+  egg: 'Signal cocoon',
+  bitling: 'Little Voltbit',
+  bot: 'Voltbit',
+  mech: 'Radiant Voltbit',
 }
 
 export const SLOT_LABEL: Record<Slot, string> = {
-  belly: 'Belly',
+  belly: 'Fullness core',
   antenna: 'Antenna',
-  wings: 'Wings',
-  eyes: 'Eyes',
-  scarf: 'Scarf',
-  shield: 'Shield',
+  wings: 'Signal wings',
+  eyes: 'Receiver eyes',
+  scarf: 'Warm scarf',
+  shield: 'Resonance shield',
   visor: 'Visor',
-  badge: 'Badge',
+  badge: 'Memory badge',
 }
 
 const CATEGORY_NOUN: Record<Category, [string, string]> = {
-  food: ['snack', 'snacks'],
-  metal: ['metal thing', 'metal things'],
-  paper: ['paper scrap', 'paper scraps'],
-  electronics: ['gadget', 'gadgets'],
-  cloth: ['bit of cloth', 'bits of cloth'],
-  plastic: ['plastic thing', 'plastic things'],
-  glass: ['glass thing', 'glass things'],
-  other: ['odd thing', 'odd things'],
+  food: ['moon-bean snack', 'moon-bean snacks'],
+  metal: ['metal trinket', 'metal trinkets'],
+  paper: ['paper note', 'paper notes'],
+  electronics: ['little gadget', 'little gadgets'],
+  cloth: ['soft cloth', 'soft cloths'],
+  plastic: ['plastic trinket', 'plastic trinkets'],
+  glass: ['glass glint', 'glass glints'],
+  other: ['curious object', 'curious objects'],
 }
 
 export function categoryCount(category: Category, count: number) {

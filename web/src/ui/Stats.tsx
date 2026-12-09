@@ -1,18 +1,48 @@
 import type { Stats } from '@shared/types'
+import type { TomoPetExtras } from '../tomo'
 import { useAnimatedNumber } from './common'
 
 const METERS = [
-  { key: 'belly', label: 'Belly', color: '#ffb347', low: 'Hungry' },
-  { key: 'battery', label: 'Battery', color: '#3be2ff', low: 'Low power' },
-  { key: 'mood', label: 'Mood', color: '#ff5d8f', low: 'Lonely' },
+  { key: 'belly', label: 'Fullness', color: '#ffbf87', low: 'Hungry' },
+  { key: 'battery', label: 'Energy', color: '#8ff5cf', low: 'Low energy' },
+  { key: 'mood', label: 'Mood', color: '#b79cff', low: 'Lonely' },
 ] as const
 
-export default function StatMeters({ stats }: { stats: Stats }) {
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+export default function StatMeters({ stats, extras }: { stats: Stats; extras?: TomoPetExtras }) {
+  const values: Record<(typeof METERS)[number]['key'], number> = {
+    belly: num(extras?.fullness) ?? stats.belly,
+    battery: num(extras?.energy) ?? stats.battery,
+    mood: stats.mood,
+  }
+  const growth: { label: string; value: string }[] = []
+  const bond = num(extras?.bond)
+  const xp = num(extras?.xp)
+  const stageLevel = num(extras?.stageLevel)
+  const form = extras?.evolutionForm ?? extras?.stageName
+  if (bond !== null) growth.push({ label: 'Bond', value: String(Math.round(bond)) })
+  if (xp !== null) growth.push({ label: 'XP', value: String(Math.round(xp)) })
+  if (stageLevel !== null || form) {
+    growth.push({ label: 'Growth', value: `${stageLevel !== null ? `Lv ${Math.round(stageLevel)}` : 'Tuned'}${form ? ` · ${form}` : ''}` })
+  }
+
   return (
-    <div className="grid grid-cols-3 gap-3 sm:gap-4">
-      {METERS.map((m) => (
-        <Meter key={m.key} label={m.label} color={m.color} low={m.low} value={stats[m.key]} />
-      ))}
+    <div>
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        {METERS.map((m) => (
+          <Meter key={m.key} label={m.label} color={m.color} low={m.low} value={values[m.key]} />
+        ))}
+      </div>
+      {growth.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2">
+          {growth.map((g) => (
+            <span key={g.label} className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
+              {g.label} <span className="text-ink tnum">{g.value}</span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

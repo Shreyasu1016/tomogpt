@@ -58,15 +58,15 @@ export default function ChatPanel({
   }
 
   return (
-    <section aria-label={`Chat with ${petName}`} className="flex h-full flex-col">
-      <p className="mb-3 text-[13px] text-dim">No mic? Type to it here. It answers in text.</p>
+    <section aria-label={`Signal chat with ${petName}`} className="flex h-full flex-col">
+      <p className="mb-3 text-[13px] text-dim">No mic? Whisper through this text signal and it answers here.</p>
       <ol
         ref={listRef}
         aria-live="polite"
         className="scroll-thin flex min-h-[160px] flex-1 flex-col gap-2 overflow-y-auto pr-1"
       >
         {msgs.length === 0 && !pending && (
-          <li className="py-2 text-[14px] text-dim">Say hi, ask what it ate today, or how it feels.</li>
+          <li className="py-2 text-[14px] text-dim">Say hi, ask what it tasted today, or how its signal feels.</li>
         )}
         {msgs.map((m) => (
           <li

@@ -11,7 +11,6 @@ export const MODEL_IDS = [
   'cardboard_box_01', 'rusted_wheel_rim_01', 'utility_box_01', 'metal_jerrycan', 'plastic_crate_03',
 ] as const
 type ModelId = (typeof MODEL_IDS)[number]
-MODEL_IDS.forEach((id) => useGLTF.preload(url(id)))
 
 /** [x, y, z, rotY, scale(1 = real size), rotX, rotZ] */
 type Place = [number, number, number, number, number?, number?, number?]

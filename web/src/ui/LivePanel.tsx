@@ -4,7 +4,7 @@ import type { useLive } from '../live/useLive'
 type Live = ReturnType<typeof useLive>
 
 /**
- * Live session card. Idle: a Go live call to action. Active: sensor chips with toggles,
+ * Live session card. Idle: a wake-the-Voltbit call to action. Active: sensor chips with toggles,
  * mirrored camera preview, privacy note and End. The <video> stays mounted so the
  * World billboard can keep using the same element.
  */
@@ -31,7 +31,7 @@ export default function LiveCard({
         <div className="flex items-center gap-2.5">
           {isLive ? <span className="rec-dot" aria-hidden="true" /> : <span className="size-2 rounded-full bg-dim" aria-hidden="true" />}
           <h2 id="live-h" className="eyebrow !text-ink">
-            {isLive ? 'Live now' : status === 'connecting' ? 'Connecting' : 'Live feeding'}
+            {isLive ? 'Signal awake' : status === 'connecting' ? 'Tuning in' : 'Signal link'}
           </h2>
         </div>
         {active ? (
@@ -45,7 +45,7 @@ export default function LiveCard({
 
       <div className={active ? 'p-3' : 'hidden'}>
         <div className={`grid items-start gap-3 ${compact ? 'grid-cols-[72px_1fr]' : 'grid-cols-[128px_1fr]'}`}>
-          <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-line bg-[#0b0a08]">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-line bg-[#081126]">
             <video
               ref={videoRef}
               autoPlay
@@ -74,7 +74,7 @@ export default function LiveCard({
           <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" className="mt-px shrink-0">
             <path d="M8 1l6 2.5v4C14 11 11.5 14 8 15 4.5 14 2 11 2 7.5v-4z" fill="none" stroke="currentColor" strokeWidth="1.4" />
           </svg>
-          Camera frames and audio go to Gemini through our server for this moment only. Nothing is recorded or saved.
+          Voice and camera frames pass through our server to Gemini for this moment only, so the Voltbit can answer. Nothing is recorded or saved.
         </p>
       </div>
 
@@ -82,12 +82,12 @@ export default function LiveCard({
         <div className="p-4">
           {status === 'error' ? (
             <p role="alert" className="mb-3 text-[13px] leading-snug text-danger">
-              {error || 'Live session dropped.'} Check mic and camera permissions.
+              {error || 'The signal dropped.'} Check mic and camera permissions.
             </p>
           ) : (
             !compact && (
               <p className="mb-3 text-[14px] leading-snug text-muted">
-                Talk to {petName} and hold real junk up to your camera. It eats it and grows a part.
+                Speak to {petName} and hold a small object up to your camera. The Voltbit tastes its shape, color and story through the signal.
               </p>
             )
           )}
@@ -96,7 +96,7 @@ export default function LiveCard({
               <rect x="1" y="4" width="10" height="8" rx="2" fill="currentColor" />
               <path d="M11.5 7l3.5-2v6l-3.5-2z" fill="currentColor" />
             </svg>
-            {status === 'error' ? 'Try again' : 'Go live'}
+            {status === 'error' ? 'Try tuning again' : 'Wake the Voltbit'}
           </button>
         </div>
       )}

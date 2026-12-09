@@ -1,112 +1,135 @@
-# Kabaadi Bot
+# TOMO
 
-A robot pet you feed with real junk you show it on camera. What you feed it becomes who it is.
+TOMO is an original quiet-care creature game about a tiny signal creature — a **Voltbit** — living in a midnight-blue radio room. You feed it moon-bean snacks, catch sunbeams with it, chase static, hum it calm, and speak to it through a live camera-and-voice signal.
 
-**Problem statement:** PS3, TomoGPTchi: a full-stack AI robot pet (Build Your Web, RoboFiesta 2026).
+The product, creature concept, names, interface copy and creature artwork are original to this project. TOMO is not affiliated with Tamagotchi, Pokémon, Digimon, Furby or any existing virtual-pet franchise, and it does not use franchise character art, names, catchphrases, silhouettes or interface designs.
 
-- **Live app:** https://tomogpt.vercel.app
-- **API (backend):** https://kabaadi-bot.onrender.com (health check: `/api/health`)
-- **Demo login:** username `demo`, password `kabaadi123` (or press "Try the demo bot" on the login screen)
+> **Frontend adaptation status:** this branch contains the TOMO product-experience layer. The backend is being adapted separately. The frontend therefore remains compatible with the existing backend while also preparing optional UI for the new growth, wish, memory and diary fields.
 
-> Best on a desktop browser with a mic and webcam. The API runs on Render's free plan; a GitHub Actions job pings it every 10 minutes so it stays awake.
+## The radio room
 
-## What it does
+The whole app is a drivable 3D room rather than a menu-backed pet screen. Move with **WASD / arrow keys**, hold **Shift** to glide faster, or click/tap the floor. Care rituals happen at places in the room:
 
-The whole app is a 3D open world: a night scrapyard your bot lives in. Drive it around with **WASD / arrow keys** (Shift to boost), or click the ground to drive there. Care happens at places in the yard, not on buttons in a list:
+| Place | Ritual | Signal affected |
+|---|---|---|
+| Moon-bean nook | Feed / moon-bean snack | Fullness |
+| Sunbeam window | Sunbeam charge | Energy |
+| Static-chase floor | Static chase | Mood |
+| Signal microphone | Wake the Voltbit for live voice + camera interaction | Conversation and object tasting |
+| The Listening Sky | Public constellation of happy Voltbits | Community ranking |
 
-| Place | What it does |
+A fourth care control, **Hush hum / Soothe**, is visible in the HUD. It is sent to the backend as `soothe`; until the backend branch implements that action, the UI catches rejection and explains that the ritual is still tuning instead of crashing.
+
+Small glowing pickups drift through the room:
+
+- moon-beans support **Fullness**
+- sunbeam motes support **Energy**
+- static sparks support **Mood**
+
+## Live signal interaction
+
+The existing Gemini Live integration is preserved:
+
+1. Wake the signal at the microphone.
+2. Speak to the Voltbit through your microphone.
+3. Hold a small object up to the camera and ask whether it would taste it.
+4. The backend-powered vision/voice loop decides yum or yuck, records the meal and changes the creature's shape, color and personality.
+5. Voice commands can send the Voltbit toward care places in the room.
+
+Voice and camera frames pass through the application server to Gemini only for the live moment. They are not stored by the frontend. No Gemini key is exposed to browser code.
+
+Shake-to-play is also preserved on supported mobile devices and is presented as a static chase.
+
+## Growth, memory and diary UI
+
+The dashboard maps the existing backend stats contract without changing shared types:
+
+| Existing backend field | TOMO presentation |
 |---|---|
-| Snack heap | Snack (+ Belly) |
-| Charging dock | Charge (+ Battery) |
-| Play pad | Play (+ Mood) |
-| Live screen | Go live: talk to the bot and feed it real objects on camera. Your camera shows on the big screen |
-| Hall of bots | The top 3 bots on the public leaderboard, as statues |
+| `belly` | Fullness |
+| `battery` | Energy |
+| `mood` | Mood |
 
-Drive up to a place and press **E** (or use the buttons at the bottom). Glowing scrap is scattered around the yard: bolts (+ Belly), battery cells (+ Battery) and gears (+ Mood). Drive over them to collect them.
+When the backend branch is integrated, the UI can additionally render:
 
-**Talk to it while you play.** In a live session you can say "go charge yourself" or "let's go to the snack heap", and the bot drives there by itself. When it arrives somewhere or picks up scrap, it comments out loud.
+- `fullness`, `energy`
+- `bond`, `xp`, `stageLevel`, `stageName`, `evolutionForm`
+- `careSignature`, `careMix`
+- `wish`
+- `lastSeenAt`
+- memory and field-note collections if supplied
 
-1. **Hatch.** Sign up and your bot starts as a scrap-metal egg. Name it and it hatches.
-2. **Feed it real junk.** Press **Go live**, then talk to it and hold any object up to the camera: a biscuit, a spoon, a charger. The bot sees the object, says what it is, decides yum or yuck, and eats it.
-3. **It becomes what it eats.** Every kind of thing grows its own 3D body part, tinted with the object's real color:
+The Voltbit info sheet already contains graceful panels for:
 
-| It eats | It grows |
-|---|---|
-| food | a glowing belly furnace |
-| metal | an antenna |
-| paper | paper wings |
-| electronics | LED eyes |
-| cloth | a scarf |
-| plastic | a shield |
-| glass | a visor |
-| anything else | a badge |
+- **Care Signature**
+- **Tiny Wish**
+- **Memory Jar**
+- **Field Notes · Between Visits**
 
-Its personality comes from its main diet and how you treat it ("Sunny Iron Gut", "Grumpy Snack Furnace"). That personality is fed into both the voice chat and the typed chat.
+These panels show explanatory empty states or provisional information when backend data is unavailable. They do not assume new endpoints exist and do not require edits to `shared/types.ts`; optional fields are represented by frontend-only intersection types in `web/src/tomo.ts`.
 
-### PS3 checklist
+## The Listening Sky
 
-| Requirement | How it's met |
-|---|---|
-| Sign-up and login, one pet per user | Username + password (bcrypt), httpOnly session cookie, pet created on sign-up |
-| 3+ stats that change with real time, even when logged out | Belly, Battery, Mood. Stored with a timestamp in Postgres. The server works out the decay from the real elapsed time on every read. Mood drops faster while the bot is hungry or flat |
-| 3+ care actions | Snack, Charge, Play. Feeding real objects on camera is a fourth |
-| State saved in a database | Neon Postgres: users, sessions, pets, meals, care events, chat messages |
-| Pet visibly reacts to its state | The 3D face and body language change for happy, neutral, sad, hungry and tired. Parts grow as it eats |
-| Real backend, AI only through the backend, no keys in the browser | Node server (Hono). Gemini is called only from the server. The browser's voice/camera link goes to our own WebSocket, and the server relays it to Gemini Live |
-| Bonus: AI chat with a personality from recent care | Gemini Live voice chat + typed chat, both get the current stats, diet, personality and recent care |
-| Bonus: public leaderboard of the happiest pets | `/#/leaderboard`, no login needed |
-| Bonus: play through device sensors | Mic + camera for Live (voice commands drive the bot around the world). Shake your phone to play |
-| Bonus: growth stages | Egg, Bitling, Bot, Mech, based on meals and care |
+The public leaderboard is presented as **The Listening Sky**, a sky-weather-inspired constellation of the happiest Voltbits. It shows rank, Voltbit name, public username, stage, archetype, mood and earned signal-part colors. It does not expose email addresses or private account data.
 
-**Fast-forward (demo):** the Home screen has a "Fast-forward time" control. It moves the bot's clock forward up to 24 hours, so judges can watch the stats drop without waiting.
+## Demo account documentation
+
+Required eventual TOMO demo credentials:
+
+- **Email:** `demo@tomo.app`
+- **Password:** `TomoDemo123!`
+
+These are documented demo credentials, not production secrets. The backend branch still needs to create or migrate this account. For compatibility with the currently deployed legacy backend, the frontend demo button first tries the future TOMO credential and then falls back to the legacy demo account if that server is still active.
+
+## Original visual system
+
+The TOMO room uses:
+
+- midnight-blue walls and floor
+- warm cream highlights
+- mint and apricot signal glows
+- soft violet shadows
+- stars, antenna lights, waveform-like lines and analogue-radio furniture
+- procedural Three.js geometry for the creature and room features
+
+The creature is built in code from simple primitives. The current TOMO scene does not render stock environment props. Older CC0 model files may still exist in the repository for compatibility/history, but the radio-room experience uses the procedural scene.
 
 ## Tech stack
 
-- **Front end:** React 19, Vite, Tailwind CSS v4, Motion, React Three Fiber + drei (the bot is built in code, and the yard mixes code-built landmarks with CC0 Poly Haven props)
-- **Voice and camera:** AudioWorklet mic capture (16 kHz PCM), Web Audio playback (24 kHz PCM), camera frames at 1 per second, DeviceMotion for shake
-- **Back end:** Node 24, Hono, `ws`, `@google/genai`
-- **AI:** Gemini Live API `gemini-3.8-live` (native audio, sees camera frames, calls tools `eat_object`, `go_to` and `do_trick`). Typed chat uses `gemini-3.8-flash`
-- **Database:** Neon Postgres (set up through the Vercel marketplace)
-- **Hosting:** front end on Vercel (`/api/*` is proxied to the backend, so login cookies stay first-party). Back end on a Render web service (API + the Gemini Live WebSocket relay). Vercel can't proxy WebSockets, so the browser gets a one-time, 60-second ticket from `/api/live/ticket` and opens the socket to Render directly. Render only accepts sockets from allowed origins
+- **Frontend:** React 19, Vite, Tailwind CSS v4, Motion, React Three Fiber, drei, Three.js
+- **Live sensors:** AudioWorklet microphone capture, Web Audio playback, camera frames, DeviceMotion shake
+- **Backend contract currently consumed:** Hono/Node API, session cookies, Postgres-backed pet state, Gemini Live relay
+- **Hosting model inherited from the project:** Vercel frontend with `/api/*` rewrites; Render backend and WebSocket relay
 
-## How the live feeding works
+## Run locally
 
-```
-browser mic (16 kHz PCM) + camera (1 JPEG/s)
-        │  WebSocket /api/live (one-time ticket or session cookie)
-        ▼
-our server ── Gemini Live (gemini-3.8-live, API key stays here)
-        │        │ tool call: eat_object(item, category, color, verdict)
-        │        ▼
-        │   Postgres: save meal, update stats
-        ▼
-browser: pet voice (24 kHz PCM), transcript, {pet, emote, meal} → 3D bot grows the part
-```
-
-Camera frames and audio are only passed through to Gemini for the current moment. They are never stored.
-
-## Run it locally
-
-Needs Node 22+.
+Requires Node 22+.
 
 ```bash
 npm install
-cp .env.example .env   # fill in GEMINI_API_KEY and DATABASE_URL (Neon)
-npm run dev            # API on :8787, web on :5173
+cp .env.example .env
+npm run dev
 ```
 
-The server creates the tables and the demo account on start. In local dev, Vite proxies `/api` (and the socket) to the server, so no ticket is needed. Other scripts:
+The development command starts both the existing API and the Vite frontend. `GEMINI_API_KEY` and `DATABASE_URL` are server-side secrets and must never be committed or exposed in browser code. `VITE_LIVE_WS_URL` is the only browser-safe live-socket override documented in `.env.example`.
+
+Useful verification commands:
 
 ```bash
-npm test          # unit tests for the pet logic
 npm run typecheck
-npm run build && npm start   # production build, served by the Node server
+npm run build
 ```
 
-## Original design and credits
+## Backend integration still pending
 
-The bot, its name and all of its artwork are original. It's built from 3D primitives in code. No characters, names or art from any existing virtual pet product or franchise.
+This frontend branch intentionally does **not** edit `server/**`, database logic or `shared/types.ts`. Full TOMO behavior still depends on the backend branch for:
 
-The scrapyard props (barrels, tyres, crates, street lamps, a covered car, a generator) are CC0 models from [Poly Haven](https://polyhaven.com). See `web/public/models/CREDITS.md`.
+1. accepting the `soothe` care action
+2. returning optional growth fields (`bond`, `xp`, `stageLevel`, `stageName`, `evolutionForm`)
+3. returning `careSignature` and `careMix`
+4. returning `wish` and `lastSeenAt`
+5. supplying Memory Jar and Field Notes data or endpoints
+6. migrating demo credentials to the documented email/password pair
+7. updating deployment hostnames and any remaining server-side branding
 
-Best on a desktop browser (Chrome, Edge or Safari) with a mic and a webcam.
+Until those land, the frontend degrades gracefully and continues to work against the existing care, leaderboard, chat and Gemini Live API contract.
