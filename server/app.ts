@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { CareAction } from '../shared/types.ts'
 import { checkCredentials, createUser, endSession, rateLimit, requireUser, startSession, verifyUser, type AuthEnv } from './auth.ts'
 import { care, hatch, leaderboard, petForUser, PetError, timeskip, viewOf } from './pet/store.ts'
-import { chatWithPet } from './ai/chat.ts'
+import { chatWithPet, safeErr } from './ai/chat.ts'
 
 const CARE: CareAction[] = ['snack', 'charge', 'play']
 
@@ -34,7 +34,7 @@ export function buildApp() {
 
   app.onError((err, c) => {
     if (err instanceof PetError) return c.json({ error: err.message }, err.status)
-    console.error('[api]', c.req.method, c.req.path, err)
+    console.error('[api]', c.req.method, c.req.path, safeErr(err))
     return c.json({ error: 'Something went wrong on our side. Try again.' }, 500)
   })
 
@@ -114,7 +114,7 @@ export function buildApp() {
     try {
       reply = await chatWithPet(p, message)
     } catch (e) {
-      console.error('[chat]', e)
+      console.error('[chat]', safeErr(e))
       return c.json({ error: "Its brain is offline for a second. Try again." }, 502)
     }
     const fresh = await petForUser(user.id)
