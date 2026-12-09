@@ -8,6 +8,7 @@ import {
   type Meal,
   type Part,
   type Personality,
+  type PickupKind,
   type Stage,
   type Stats,
 } from '../../shared/types.ts'
@@ -67,6 +68,21 @@ export function applyCare(s: Stats, action: CareAction): CareResult {
         emote: 'play',
         note: 'Had a great time playing.',
       }
+  }
+}
+
+export const PICKUP_EFFECT: Record<PickupKind, Partial<Stats>> = {
+  bolt: { belly: 6 },
+  cell: { battery: 8 },
+  gear: { mood: 6 },
+}
+
+export function applyPickup(s: Stats, kind: PickupKind): Stats {
+  const e = PICKUP_EFFECT[kind]
+  return {
+    belly: clamp(s.belly + (e.belly ?? 0)),
+    battery: clamp(s.battery + (e.battery ?? 0)),
+    mood: clamp(s.mood + (e.mood ?? 0)),
   }
 }
 

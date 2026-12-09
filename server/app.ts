@@ -3,12 +3,13 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { CareAction } from '../shared/types.ts'
+import type { CareAction, PickupKind } from '../shared/types.ts'
 import { checkCredentials, createUser, endSession, rateLimit, requireUser, startSession, verifyUser, type AuthEnv } from './auth.ts'
-import { care, hatch, leaderboard, petForUser, PetError, timeskip, viewOf } from './pet/store.ts'
+import { care, hatch, leaderboard, petForUser, PetError, scavenge, timeskip, viewOf } from './pet/store.ts'
 import { chatWithPet, safeErr } from './ai/chat.ts'
 
 const CARE: CareAction[] = ['snack', 'charge', 'play']
+const PICKUPS: PickupKind[] = ['bolt', 'cell', 'gear']
 
 async function body(c: { req: { json: () => Promise<unknown> } }): Promise<Record<string, unknown> | null> {
   try {
@@ -92,6 +93,18 @@ export function buildApp() {
     const action = b?.action as CareAction
     if (!CARE.includes(action)) return c.json({ error: 'Action must be snack, charge or play.' }, 400)
     return c.json(await care(c.get('user').id, action))
+  })
+
+  app.post('/api/pet/scavenge', async (c) => {
+    const user = c.get('user')
+    const b = await body(c)
+    const kind = b?.kind as PickupKind
+    if (!PICKUPS.includes(kind)) return c.json({ error: 'Kind must be bolt, cell or gear.' }, 400)
+    // One pickup every 1.5 s and 60 an hour, so scripted spam can't max the stats.
+    if (!rateLimit('scav:' + user.id, 1, 1500) || !rateLimit('scavh:' + user.id, 60, 3_600_000)) {
+      return c.json({ error: 'Slow down.' }, 429)
+    }
+    return c.json({ pet: await scavenge(user.id, kind) })
   })
 
   app.post('/api/pet/timeskip', async (c) => {

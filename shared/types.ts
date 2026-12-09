@@ -75,6 +75,13 @@ export interface LeaderboardRow {
 
 export type CareAction = 'snack' | 'charge' | 'play'
 
+// Places in the open-world scrapyard. Care actions happen by going to a place.
+export type ZoneId = 'snack' | 'charge' | 'play' | 'live' | 'leaderboard'
+export const ZONES: readonly ZoneId[] = ['snack', 'charge', 'play', 'live', 'leaderboard']
+
+// Glowing scrap lying around the yard. Driving over one collects it.
+export type PickupKind = 'bolt' | 'cell' | 'gear'
+
 // ---- Live voice WebSocket protocol (/api/live) ----
 // Browser -> server
 //   binary message: raw PCM16 little-endian mono 16 kHz mic audio
@@ -83,6 +90,7 @@ export type ClientMsg =
   | { type: 'frame'; data: string } // base64 JPEG, no data: prefix, ~1 fps max
   | { type: 'text'; text: string }
   | { type: 'mic_end' } // mic paused or muted
+  | { type: 'event'; text: string } // something happened in the world (arrived at a place, picked up scrap); the pet may comment
 // Server -> browser
 //   binary message: raw PCM16 little-endian mono 24 kHz pet voice audio
 //   JSON text messages: ServerMsg
@@ -92,4 +100,5 @@ export type ServerMsg =
   | { type: 'interrupted' } // user talked over the pet: flush queued playback now
   | { type: 'turn_complete' }
   | { type: 'pet'; pet: PetView; emote?: Emote; meal?: Meal }
+  | { type: 'go'; zone: ZoneId } // the pet decided (by voice) to drive to a place: start world travel
   | { type: 'error'; message: string }
