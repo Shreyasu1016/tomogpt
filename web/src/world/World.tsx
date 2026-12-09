@@ -9,7 +9,7 @@ import { makeBlobTexture, rng } from './art'
 import {
   BOT_R, FACE, LAMPS, NEST_R, OBSTACLES, PALETTE, STANDS, YARD_R, ZONES, ZONE_BY_ID, ZONE_ENTER, ZONE_EXIT, isFreeSpot,
 } from './layout'
-import Models from './Models'
+import Models, { OCCLUDERS } from './Models'
 import type { PickupKind, WorldProps, ZoneId } from './types'
 import { ZONE_LABEL } from './types'
 import Yard, { FOG_COLOR, SCREEN } from './Yard'
@@ -51,6 +51,7 @@ interface Sim {
   hatchAt: number
   marker: { x: number; z: number; at: number } | null
   everMoved: boolean
+  idle: number
 }
 
 function useMedia(q: string) {
@@ -274,6 +275,17 @@ function Bot({ sh }: { sh: Shared }) {
       cb.onZoneChange?.(null)
     }
 
+    // idle: the bot turns its body to look at the camera so its face is visible
+    const resting = drive && !s.target && !s.settle && Math.abs(s.speed) < 0.05 && Math.abs(s.turnVel) < 0.05
+    s.idle = resting ? s.idle + dt : 0
+    const inp = sh.inputs.current
+    let faceYaw = 0
+    if (resting && s.idle > 1.5) {
+      const cam = state.camera.position
+      faceYaw = clamp(wrapPi(Math.atan2(cam.x - s.x, cam.z - s.z) - s.heading), -2.8, 2.8)
+    }
+    inp.dragYaw = dampAngle(inp.dragYaw, faceYaw, resting ? 2.4 : 7, dt)
+
     // ---------- pose ----------
     const acc = (s.speed - prevSpeed.current) / Math.max(dt, 1e-4)
     prevSpeed.current = s.speed
@@ -410,6 +422,37 @@ function CameraRig({ sh }: { sh: Shared }) {
     camera.position.lerp(want, k)
     look.current.lerp(wantLook, 1 - Math.exp(-(rate + 2) * dt))
     camera.lookAt(look.current)
+
+    // fade lamps / cans that sit between the camera and the bot
+    const cx = camera.position.x
+    const cz = camera.position.z
+    const vx = s.x - cx
+    const vz = s.z - cz
+    const vl = vx * vx + vz * vz || 1
+    for (const o of OCCLUDERS) {
+      const t = ((o.x - cx) * vx + (o.z - cz) * vz) / vl
+      let block = false
+      if (t > 0 && t < 1 && st.mode === 'play') {
+        const px = cx + vx * t - o.x
+        const pz = cz + vz * t - o.z
+        block = Math.hypot(px, pz) < o.r + 0.9
+      }
+      const k = damp(o.k, block ? 0.15 : 1, 8, dt)
+      if (Math.abs(k - o.k) < 1e-4 && (k === 1 || k === 0.15)) continue
+      o.k = Math.abs(k - (block ? 0.15 : 1)) < 0.01 ? (block ? 0.15 : 1) : k
+      for (const m of o.mats) {
+        const base = (m.userData.baseOpacity as number) ?? 1
+        const wasT = m.userData.baseTransparent as boolean
+        const tr = wasT || o.k < 0.999
+        if (m.transparent !== tr) {
+          m.transparent = tr
+          m.depthWrite = !tr || wasT ? m.depthWrite : false
+          if (!tr) m.depthWrite = true
+          m.needsUpdate = true
+        }
+        m.opacity = base * o.k
+      }
+    }
   })
   return null
 }
@@ -798,7 +841,7 @@ export default function World(props: WorldProps) {
     const sim: Sim = {
       x: 0, z: 0, y: 0, heading: Math.PI, speed: 0, turnVel: 0, accel: 0, nod: 0, keys: new Set(), boost: false,
       joy: { active: false, x: 0, y: 0, refYaw: 0 }, target: null, settle: null, zone: null, camYaw: Math.PI, userYaw: 0, userPitch: 0,
-      zoom: 1, lastOrbit: -10, hatchAt: -10, marker: null, everMoved: false,
+      zoom: 1, lastOrbit: -10, hatchAt: -10, marker: null, everMoved: false, idle: 1,
     }
     return { sim, inputs, cbs, state, setZone, fx: new ParticlePool(new THREE.IcosahedronGeometry(1, 0), 160) }
   }, [])

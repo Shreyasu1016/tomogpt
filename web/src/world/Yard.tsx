@@ -132,7 +132,6 @@ function Static() {
     const blobs = new Merge()
     const pools = new Merge()
     const fence = new Merge()
-    const beams = new Merge()
     const r = rng(42)
     const PLANE = new THREE.PlaneGeometry(1, 1)
     const blob = (x: number, z: number, sx: number, sz = sx, a = 0) => blobs.add(PLANE, '#000', [x, 0.015, z], [-Math.PI / 2, 0, a], [sx, sz, 1])
@@ -375,13 +374,12 @@ function Static() {
     metal.cyl('#3b352f', [0, 0.03, 0], NEST_R, 0.06, [0, 0, 0], 40)
     hazard.add(new THREE.CylinderGeometry(NEST_R + 0.01, NEST_R + 0.01, 0.07, 40, 1, true), '#fff', [0, 0.035, 0])
     pool(0, 0, 3.2, PALETTE.amber, 0.5)
-    // soft beam down onto the nest
-    beams.add(new THREE.CylinderGeometry(0.5, 2.1, 9, 24, 1, true), new THREE.Color(PALETTE.amber).multiplyScalar(0.05), [0, 4.5, 0])
 
     // ---------- lamps: string lights between them ----------
-    const pts = LAMPS.map(([x, z]) => new THREE.Vector3(x, 6.6, z))
+    const pts = LAMPS.map(([x, z]) => new THREE.Vector3(x, 7.4, z))
     const wire: number[] = []
-    const bulbGeo = new THREE.IcosahedronGeometry(0.09, 0)
+    const bulbs = new Merge()
+    const bulbGeo = new THREE.IcosahedronGeometry(0.075, 1)
     const bulbColors = ['#ffcf7a', '#ffe9c4', '#ffb347', '#ffcf7a', PALETTE.cyan, '#ffe9c4', PALETTE.pink]
     let bi = 0
     for (let i = 0; i < pts.length; i++) {
@@ -392,10 +390,10 @@ function Static() {
       for (let k = 1; k <= N; k++) {
         const t = k / N
         const p = a.clone().lerp(b, t)
-        p.y -= Math.sin(t * Math.PI) * 1.3
+        p.y -= Math.sin(t * Math.PI) * 1.0
         wire.push(prev.x, prev.y, prev.z, p.x, p.y, p.z)
         prev = p
-        if (k < N && k % 2 === 0) glow.add(bulbGeo, bulbColors[bi++ % bulbColors.length], [p.x, p.y - 0.12, p.z])
+        if (k < N && k % 2 === 0) bulbs.add(bulbGeo, bulbColors[bi++ % bulbColors.length], [p.x, p.y - 0.1, p.z])
       }
     }
     for (const [x, z] of LAMPS) {
@@ -425,10 +423,22 @@ function Static() {
     wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3))
     return {
       solid: solid.build(), metal: metal.build(), glow: glow.build(), hazard: hazard.build(), blobs: blobs.build(),
-      pools: pools.build(), fence: fence.build(), beams: beams.build(), wire: wireGeo,
+      pools: pools.build(), fence: fence.build(), bulbs: bulbs.build(), wire: wireGeo,
     }
   }, [])
 
+  // bulbs fade out near the camera so they never fill the screen as big blobs
+  const bulbMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        vertexColors: true,
+        vertexShader: 'varying vec3 vC; varying float vD; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'varying vec3 vC; varying float vD; void main(){ gl_FragColor = vec4(vC * 1.6, smoothstep(3.0, 7.0, vD)); \n#include <colorspace_fragment>\n }',
+      }),
+    [],
+  )
   const tex = useMemo(() => {
     const fence = makeFenceTexture()
     fence.repeat.set(3.2, 3)
@@ -486,11 +496,12 @@ function Static() {
           <meshBasicMaterial map={tex.glow} vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
         </mesh>
       )}
-      {built.beams && (
-        <mesh geometry={built.beams} renderOrder={3}>
-          <meshBasicMaterial vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} fog={false} />
-        </mesh>
-      )}
+      {/* soft beam down onto the nest */}
+      <mesh position={[0, 4.5, 0]} renderOrder={3}>
+        <cylinderGeometry args={[0.5, 2.1, 9, 24, 1, true]} />
+        <meshBasicMaterial color={PALETTE.amber} opacity={0.07} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+      {built.bulbs && <mesh geometry={built.bulbs} material={bulbMat} renderOrder={3} />}
       <lineSegments geometry={built.wire}>
         <lineBasicMaterial color="#0c0a09" />
       </lineSegments>

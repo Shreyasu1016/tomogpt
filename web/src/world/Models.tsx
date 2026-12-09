@@ -91,6 +91,39 @@ function Prop({ id, at, tweak }: { id: ModelId; at: Place[]; tweak?: (m: THREE.M
   )
 }
 
+/** Props that fade out when they block the camera's view of the bot. World updates `fade` every frame. */
+export interface Occluder { x: number; z: number; r: number; mats: THREE.Material[]; k: number }
+export const OCCLUDERS: Occluder[] = []
+
+function Fadeable({ id, at, r, tweak }: { id: ModelId; at: Place; r: number; tweak?: (m: THREE.Material) => THREE.Material }) {
+  const gltf = useGLTF(url(id))
+  const parts = useMemo(() => {
+    const b = bake(gltf.scene)
+    return b.map((x) => {
+      const m = (tweak ? tweak(x.material) : x.material).clone()
+      m.userData.baseOpacity = m.opacity
+      m.userData.baseTransparent = m.transparent
+      return { geometry: x.geometry, material: m }
+    })
+  }, [gltf, tweak])
+  useEffect(() => {
+    const o: Occluder = { x: at[0], z: at[2], r, mats: parts.map((p) => p.material), k: 1 }
+    OCCLUDERS.push(o)
+    return () => {
+      OCCLUDERS.splice(OCCLUDERS.indexOf(o), 1)
+      parts.forEach((p) => p.material.dispose())
+    }
+  }, [at, r, parts])
+  const [x, y, z, ry, s = 1] = at
+  return (
+    <group position={[x, y, z]} rotation={[0, ry, 0]} scale={s * MPU}>
+      {parts.map((p, i) => (
+        <mesh key={i} geometry={p.geometry} material={p.material} />
+      ))}
+    </group>
+  )
+}
+
 // warm glowing lamp heads
 const lampTweak = (m: THREE.Material) => {
   const sm = m as THREE.MeshStandardMaterial
@@ -169,12 +202,16 @@ export default function Models() {
   }, [])
   return (
     <group>
-      <Prop id="street_lamp_01" at={P.lamps} tweak={lampTweak} />
+      {P.lamps.map((p, i) => (
+        <Fadeable key={`l${i}`} id="street_lamp_01" at={p} r={0.5} tweak={lampTweak} />
+      ))}
+      {P.cans.map((p, i) => (
+        <Fadeable key={`c${i}`} id="metal_trash_can" at={p} r={0.8} />
+      ))}
       <Prop id="covered_car" at={P.car} />
       <Prop id="barrel_03" at={P.barrels} />
       <Prop id="old_tyre" at={P.tyres} />
       <Prop id="old_military_crate" at={P.crates} />
-      <Prop id="metal_trash_can" at={P.cans} />
       <Prop id="cardboard_box_01" at={P.boxes} />
       <Prop id="rusted_wheel_rim_01" at={P.rims} />
       <Prop id="metal_jerrycan" at={P.jerry} />
