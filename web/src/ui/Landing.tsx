@@ -114,7 +114,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
     setServerError(null)
     setPending('demo')
     try {
-      const res = await api.login('demo', 'kabaadi123')
+      const res = await api.demo()
       onAuthed(res.user)
     } catch (err) {
       setServerError((err as ApiError).message)
@@ -231,7 +231,7 @@ function AuthCard({ onAuthed }: { onAuthed: (u: User) => void }) {
 
       <button type="button" className="btn btn-ghost w-full" onClick={demo} disabled={pending !== null} aria-busy={pending === 'demo'}>
         {pending === 'demo' && <span className="spinner" aria-hidden="true" />}
-        Try the demo bot
+        Try the demo Voltbit
       </button>
       <p className="mt-2 text-center text-[13px] text-dim">No sign-up. Logs in as the shared demo account.</p>
     </section>

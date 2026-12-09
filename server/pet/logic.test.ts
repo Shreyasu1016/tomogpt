@@ -12,19 +12,19 @@ describe('decay', () => {
   })
 
   it('drops each stat at its hourly rate while cared for', () => {
-    expect(decay(full, 1 * H)).toEqual({ belly: 92, battery: 95, mood: 96 })
+    expect(decay(full, 1 * H)).toEqual({ belly: 97.5, battery: 98.2, mood: 98.9 })
   })
 
   it('handles time that is not a whole number of steps', () => {
     const d = decay(full, 1.1 * H)
-    expect(d.belly).toBeCloseTo(91.2, 1)
+    expect(d.belly).toBeCloseTo(97.3, 1)
   })
 
   it('drops mood faster once the bot is hungry', () => {
     const fed = decay({ belly: 100, battery: 100, mood: 80 }, 4 * H)
     const hungry = decay({ belly: 10, battery: 100, mood: 80 }, 4 * H)
     expect(hungry.mood).toBeLessThan(fed.mood)
-    expect(hungry.mood).toBeCloseTo(80 - 10 * 4, 0)
+    expect(hungry.mood).toBeCloseTo(71.2, 1)
   })
 
   it('never goes below 0, even after a very long time away', () => {
@@ -44,18 +44,25 @@ describe('expression', () => {
 
 describe('care actions', () => {
   it('snack fills the belly, and refuses when full', () => {
-    expect(applyCare({ belly: 50, battery: 50, mood: 50 }, 'snack')).toMatchObject({ stats: { belly: 70, mood: 53 }, emote: 'eat' })
-    expect(applyCare({ belly: 96, battery: 50, mood: 50 }, 'snack').emote).toBe('yuck')
+    expect(applyCare({ belly: 50, battery: 50, mood: 50 }, 'snack')).toMatchObject({ stats: { belly: 78, battery: 53, mood: 55 }, emote: 'eat' })
+    expect(applyCare({ belly: 96, battery: 50, mood: 50 }, 'snack').emote).toBe('eat')
   })
 
   it('charge fills battery and caps at 100', () => {
     expect(applyCare({ belly: 50, battery: 80, mood: 50 }, 'charge').stats.battery).toBe(100)
-    expect(applyCare({ belly: 50, battery: 99, mood: 50 }, 'charge').emote).toBe('spin')
+    expect(applyCare({ belly: 50, battery: 99, mood: 50 }, 'charge').emote).toBe('charge')
   })
 
-  it('play lifts mood but costs energy, and is refused on an empty battery', () => {
-    expect(applyCare({ belly: 50, battery: 50, mood: 50 }, 'play').stats).toEqual({ belly: 46, battery: 44, mood: 68 })
-    expect(applyCare({ belly: 50, battery: 5, mood: 50 }, 'play')).toMatchObject({ emote: 'yuck', stats: { mood: 48 } })
+  it('play lifts mood but costs energy, and becomes a sleepy shuffle on low energy', () => {
+    expect(applyCare({ belly: 50, battery: 50, mood: 50 }, 'play').stats).toEqual({ belly: 45, battery: 37, mood: 69 })
+    expect(applyCare({ belly: 50, battery: 5, mood: 50 }, 'play')).toMatchObject({ emote: 'play', stats: { belly: 48, battery: 2, mood: 56 } })
+  })
+
+  it('soothe is always available and calms the room', () => {
+    expect(applyCare({ belly: 50, battery: 50, mood: 50 }, 'soothe')).toMatchObject({
+      emote: 'soothe',
+      stats: { belly: 48, battery: 55, mood: 62 },
+    })
   })
 })
 
@@ -110,10 +117,10 @@ describe('parts and growth', () => {
   })
 
   it('personality comes from the main diet and the care state', () => {
-    const none = { snack: 0, charge: 0, play: 0 }
+    const none = { snack: 0, charge: 0, play: 0, soothe: 0 }
     expect(personalityFor([], { belly: 50, battery: 50, mood: 50 }, none).archetype).toBe('Blank Slate')
     const metal = [{ slot: 'antenna' as const, category: 'metal' as const, color: '#aaa', count: 3, lastItem: 'key' }]
-    const happy = personalityFor(metal, { belly: 80, battery: 80, mood: 90 }, { snack: 0, charge: 4, play: 1 })
+    const happy = personalityFor(metal, { belly: 80, battery: 80, mood: 90 }, { snack: 0, charge: 4, play: 1, soothe: 0 })
     expect(happy.archetype).toBe('Sunny Iron Gut')
     expect(happy.line).toContain('You keep it charged')
     const sulky = personalityFor(metal, { belly: 5, battery: 80, mood: 90 }, none)

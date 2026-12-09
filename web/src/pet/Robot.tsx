@@ -33,7 +33,7 @@ const RED = '#ff3b2f'
 
 const STAGE_SCALE: Record<Stage, number> = { egg: 0.9, bitling: 0.74, bot: 1, mech: 1.14 }
 const DUR: Record<Kind, number> = {
-  eat: 1.4, yuck: 1.1, dance: 1.8, spin: 1.0, jump: 0.95, charge: 1.5, play: 1.3, hatch: 1.6, poke: 0.55,
+  eat: 1.4, yuck: 1.1, dance: 1.8, spin: 1.0, jump: 0.95, charge: 1.5, play: 1.3, hatch: 1.6, soothe: 1.5, poke: 0.55,
 }
 
 interface ExprParams {

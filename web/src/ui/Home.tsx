@@ -20,13 +20,16 @@ import type { EmoteState } from './types'
 
 export type PetState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; pet: PetView }
 
+type ZoneCare = Extract<CareAction, ZoneId>
 const CARE_ZONES: readonly ZoneId[] = ['snack', 'charge', 'play']
-const isCare = (z: ZoneId | null): z is CareAction => !!z && CARE_ZONES.includes(z)
-const CARE_LABEL: Record<CareAction, string> = { snack: 'Snack', charge: 'Charge', play: 'Play' }
+const CARE_BUTTONS: readonly CareAction[] = ['snack', 'charge', 'play', 'soothe']
+const isCare = (z: ZoneId | null): z is ZoneCare => !!z && CARE_ZONES.includes(z)
+const CARE_LABEL: Record<CareAction, string> = { snack: 'Moon-bean snack', charge: 'Sunbeam charge', play: 'Static chase', soothe: 'Hush hum' }
 const CARE_DONE: Record<CareAction, string> = {
   snack: 'The owner gave you a snack.',
   charge: 'The owner plugged you in to charge.',
   play: 'The owner played with you.',
+  soothe: 'The owner hummed a wordless hush with you.',
 }
 const PICKUP: Record<PickupKind, { stat: 'belly' | 'battery' | 'mood'; label: string; color: string }> = {
   bolt: { stat: 'belly', label: 'Belly', color: '#ffb347' },
@@ -174,6 +177,10 @@ export default function Home({
 
   const requestCare = useCallback(
     (action: CareAction) => {
+      if (action === 'soothe') {
+        void runCare(action)
+        return
+      }
       if (zoneRef.current === action) {
         clearHeading()
         void runCare(action)
@@ -273,7 +280,7 @@ export default function Home({
         <span className="block text-muted">Try saying: “Go charge yourself” or “Let’s go to the snack heap”</span>
       </>
     )
-  else if (heading) hint = `Heading to the ${ZONE_LABEL[heading]}…`
+  else if (heading) hint = `Heading to the ${heading === 'soothe' ? 'quietest corner' : ZONE_LABEL[heading]}…`
   else if (zone) {
     const verb = desktop ? 'press E or click' : 'tap'
     hint = isCare(zone)
@@ -405,8 +412,8 @@ export default function Home({
                 <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3">
                   {hint && <HintPill>{hint}</HintPill>}
                   <div className="hud-panel pointer-events-auto flex items-stretch gap-2 p-2">
-                    {CARE_ZONES.map((z) => (
-                      <CareButton key={z} action={z as CareAction} busy={busy} heading={heading} here={zone === z} onPress={requestCare} />
+                    {CARE_BUTTONS.map((action) => (
+                      <CareButton key={action} action={action} busy={busy} heading={heading} here={zone === action} onPress={requestCare} />
                     ))}
                   </div>
                 </div>
@@ -433,8 +440,8 @@ export default function Home({
                     <IconButton label="Bot info" pressed={sheet === 'info'} onClick={() => setSheet(sheet === 'info' ? null : 'info')} icon={<InfoIcon />} square />
                   </div>
                   <div className="hud-panel pointer-events-auto grid grid-cols-3 gap-1.5 p-1.5">
-                    {CARE_ZONES.map((z) => (
-                      <CareButton key={z} action={z as CareAction} busy={busy} heading={heading} here={zone === z} onPress={requestCare} small />
+                    {CARE_BUTTONS.map((action) => (
+                      <CareButton key={action} action={action} busy={busy} heading={heading} here={zone === action} onPress={requestCare} small />
                     ))}
                   </div>
                 </div>
@@ -557,9 +564,15 @@ const CARE_ICON: Record<CareAction, ReactNode> = {
       <path d="M4.5 9.5c5 1.5 10 1.5 15 0M4.5 14.5c5-1.5 10-1.5 15 0" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   ),
+  soothe: (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 14c2-4 4-4 6 0s4 4 6 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M12 5v4M9 6l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 }
-const CARE_COLOR: Record<CareAction, string> = { snack: '#ffb347', charge: '#3be2ff', play: '#ff5d8f' }
-const CARE_GAIN: Record<CareAction, string> = { snack: '+ Belly', charge: '+ Battery', play: '+ Mood' }
+const CARE_COLOR: Record<CareAction, string> = { snack: '#ffb347', charge: '#3be2ff', play: '#ff5d8f', soothe: '#b9a7ff' }
+const CARE_GAIN: Record<CareAction, string> = { snack: '+ Fullness', charge: '+ Energy', play: '+ Mood', soothe: '+ Calm' }
 
 function CareButton({
   action,

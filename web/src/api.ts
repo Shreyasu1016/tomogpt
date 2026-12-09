@@ -59,6 +59,7 @@ export const api = {
     request<{ user: User }>('POST', '/api/auth/signup', { username, password }),
   login: (username: string, password: string) =>
     request<{ user: User }>('POST', '/api/auth/login', { username, password }),
+  demo: () => request<{ user: User }>('POST', '/api/auth/demo'),
   logout: () => request<{ ok: true }>('POST', '/api/auth/logout'),
   me: () => request<{ user: User }>('GET', '/api/me'),
   pet: () => request<{ pet: PetView }>('GET', '/api/pet', undefined, { authed: true }),

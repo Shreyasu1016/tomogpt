@@ -13,38 +13,17 @@ import {
   type Stats,
 } from '../../shared/types.ts'
 
-const HOUR = 3_600_000
-const STEP_MIN = 15
-
-// Points lost per hour. Mood drops faster while the bot is hungry or flat.
-export const DECAY = { belly: 8, battery: 5, mood: 4, moodWhenNeglected: 6 }
+import { canonicalCare, careEffect, decayStats, expressionForStats } from './tomo.ts'
 
 export const clamp = (n: number) => Math.max(0, Math.min(100, n))
-const round1 = (n: number) => Math.round(n * 10) / 10
 
+/** TOMO simulation rates: fullness -2.5/h, energy -1.8/h, mood -1.1/h plus neglect pressure. */
 export function decay(stats: Stats, elapsedMs: number): Stats {
-  if (!(elapsedMs > 0)) return { ...stats }
-  // Step in 15 minute slices so neglect speeds mood loss at the right moment. Cap at 30 days.
-  const steps = Math.min(Math.floor(elapsedMs / (STEP_MIN * 60_000)), 30 * 24 * (60 / STEP_MIN))
-  const restMs = elapsedMs - steps * STEP_MIN * 60_000
-  let { belly, battery, mood } = stats
-  const tick = (hours: number) => {
-    const neglected = belly < 25 || battery < 20
-    belly = clamp(belly - DECAY.belly * hours)
-    battery = clamp(battery - DECAY.battery * hours)
-    mood = clamp(mood - (DECAY.mood + (neglected ? DECAY.moodWhenNeglected : 0)) * hours)
-  }
-  for (let i = 0; i < steps; i++) tick(STEP_MIN / 60)
-  if (steps < 30 * 24 * (60 / STEP_MIN)) tick(restMs / HOUR)
-  return { belly: round1(belly), battery: round1(battery), mood: round1(mood) }
+  return decayStats(stats, elapsedMs)
 }
 
 export function expressionFor(s: Stats): Expression {
-  if (s.battery < 20) return 'tired'
-  if (s.belly < 25) return 'hungry'
-  if (s.mood < 30) return 'sad'
-  if (s.mood >= 70 && s.belly >= 40 && s.battery >= 35) return 'happy'
-  return 'neutral'
+  return expressionForStats(s)
 }
 
 export interface CareResult {
@@ -54,21 +33,24 @@ export interface CareResult {
 }
 
 export function applyCare(s: Stats, action: CareAction): CareResult {
-  switch (action) {
-    case 'snack':
-      if (s.belly >= 95) return { stats: { ...s, mood: clamp(s.mood - 4) }, emote: 'yuck', note: 'Too full. It pushed the snack away.' }
-      return { stats: { ...s, belly: clamp(s.belly + 20), mood: clamp(s.mood + 3) }, emote: 'eat', note: 'Crunched a scrap snack.' }
-    case 'charge':
-      if (s.battery >= 95) return { stats: { ...s }, emote: 'spin', note: 'Already fully charged.' }
-      return { stats: { ...s, battery: clamp(s.battery + 35) }, emote: 'charge', note: 'Plugged in and buzzing.' }
-    case 'play':
-      if (s.battery < 10) return { stats: { ...s, mood: clamp(s.mood - 2) }, emote: 'yuck', note: 'Too tired to play. Charge it first.' }
-      return {
-        stats: { belly: clamp(s.belly - 4), battery: clamp(s.battery - 6), mood: clamp(s.mood + 18) },
-        emote: 'play',
-        note: 'Had a great time playing.',
-      }
+  const canonical = canonicalCare(action)
+  const result = careEffect(s, canonical)
+  if (canonical === 'feed') {
+    return result.edge === 'full'
+      ? { stats: result.stats, emote: 'eat', note: 'Already round and humming, but it saved one crumb for later.' }
+      : { stats: result.stats, emote: 'eat', note: 'A moon-bean snack cooled the tiny marching band.' }
   }
+  if (canonical === 'charge') {
+    return result.edge === 'charged'
+      ? { stats: result.stats, emote: 'charge', note: 'Its cells were already full, so it glowed a little brighter anyway.' }
+      : { stats: result.stats, emote: 'charge', note: 'A square of sunbeam folded itself into the battery.' }
+  }
+  if (canonical === 'play') {
+    return result.edge === 'sleepy'
+      ? { stats: result.stats, emote: 'play', note: 'Too tired for a full chase, it managed a sleepy shuffle and smiled anyway.' }
+      : { stats: result.stats, emote: 'play', note: 'Static scattered everywhere while the zoom finally found somewhere to go.' }
+  }
+  return { stats: result.stats, emote: 'soothe', note: 'A wordless hush hum settled the room around its antennae.' }
 }
 
 export const PICKUP_EFFECT: Record<PickupKind, Partial<Stats>> = {
@@ -187,7 +169,7 @@ export function personalityFor(parts: Part[], stats: Stats, recentCare: Record<C
   const careTop = (Object.entries(recentCare) as [CareAction, number][]).sort((x, y) => y[1] - x[1])[0]
   const careBit =
     careTop && careTop[1] > 0
-      ? { snack: 'You snack it a lot', charge: 'You keep it charged', play: 'You play with it a lot' }[careTop[0]]
+      ? { snack: 'You feed it a lot', charge: 'You keep it charged', play: 'You play with it a lot', soothe: 'You soothe it often' }[careTop[0]]
       : 'You barely look after it lately'
   const moodBit = neglected ? 'so it is sulking right now' : thriving ? 'so it is in a great mood' : 'and it is doing okay'
   return {

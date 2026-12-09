@@ -18,7 +18,38 @@ export const SLOT_FOR: Record<Category, Slot> = {
 
 export type Stage = 'egg' | 'bitling' | 'bot' | 'mech'
 export type Expression = 'happy' | 'neutral' | 'sad' | 'hungry' | 'tired'
-export type Emote = 'eat' | 'yuck' | 'dance' | 'spin' | 'jump' | 'charge' | 'play' | 'hatch'
+export type Emote = 'eat' | 'yuck' | 'dance' | 'spin' | 'jump' | 'charge' | 'play' | 'hatch' | 'soothe'
+
+export type CareSignature = 'unformed' | 'warmwired' | 'stormwired' | 'hushwired' | 'evenwire' | 'drift'
+export type WishType = 'feed' | 'play' | 'charge' | 'soothe'
+export type EvolutionForm = 'emberlight' | 'arcflash' | 'hushglow' | 'stillsheen'
+
+export interface WishView {
+  type: WishType
+  copy: string
+  createdAt: string
+  expiresAt: string
+}
+
+export interface DiaryEntryView {
+  id: number
+  kind: 'staticcast' | 'night' | 'evolution' | 'welcome'
+  body: string
+  createdAt: string
+}
+
+export interface MemoryView {
+  id: number
+  fact: string
+  createdAt: string
+}
+
+export interface CareMix {
+  feed: number
+  play: number
+  charge: number
+  soothe: number
+}
 
 // All stats are 0..100, higher is better. belly = how full it is.
 export interface Stats {
@@ -53,14 +84,28 @@ export interface PetView {
   id: number
   name: string
   owner: string
+  species?: 'Voltbit'
+  color?: string
   stage: Stage
+  stageLevel?: 1 | 2 | 3 | 4
+  stageName?: 'Hushling' | 'Chimelet' | 'Reverie' | 'Luminal'
+  evolutionForm?: EvolutionForm | null
   stats: Stats
+  // Canonical TOMO names. belly/battery remain as rendering aliases for the existing 3D client.
+  fullness?: number
+  energy?: number
+  bond?: number
+  xp?: number
   expression: Expression
   parts: Part[]
   personality: Personality
+  careSignature?: CareSignature
+  careMix?: CareMix
+  wish?: WishView | null
   meals: { total: number; recent: Meal[] }
   hatchedAt: string | null
   ageHours: number
+  lastSeenAt?: string
 }
 
 export interface LeaderboardRow {
@@ -71,9 +116,13 @@ export interface LeaderboardRow {
   mood: number
   archetype: string
   parts: Part[]
+  happiness?: number
+  careSignature?: CareSignature
+  stageName?: string
+  lastSeenAt?: string
 }
 
-export type CareAction = 'snack' | 'charge' | 'play'
+export type CareAction = 'snack' | 'charge' | 'play' | 'soothe'
 
 // Places in the open-world scrapyard. Care actions happen by going to a place.
 export type ZoneId = 'snack' | 'charge' | 'play' | 'live' | 'leaderboard'
