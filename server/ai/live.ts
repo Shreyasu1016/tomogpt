@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { FunctionResponseScheduling, Modality, Type, type LiveServerMessage, type Session, type Tool } from '@google/genai'
 import { WebSocket, WebSocketServer } from 'ws'
-import type { ClientMsg, ServerMsg } from '../../shared/types.ts'
+import { ZONES, type ClientMsg, type ServerMsg } from '../../shared/types.ts'
 import { tokenFromCookieHeader, userFromToken } from '../auth.ts'
 import { normalizeMeal } from '../pet/logic.ts'
 import { eat, petForUser, promptFacts } from '../pet/store.ts'
@@ -34,6 +34,22 @@ const tools: Tool[] = [
             verdict: { type: Type.STRING, enum: ['yum', 'yuck'], description: 'Whether you like it and eat it' },
           },
           required: ['item', 'category', 'color', 'verdict'],
+        },
+      },
+      {
+        name: 'go_to',
+        description:
+          'Drive yourself to a place in the scrapyard. Use when the owner asks you to go somewhere, or when you want to eat, charge or play.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            place: {
+              type: Type.STRING,
+              enum: [...ZONES],
+              description: 'snack = snack heap (eat scrap snacks), charge = charging dock, play = play pad, live = the big live screen, leaderboard = hall of bots',
+            },
+          },
+          required: ['place'],
         },
       },
       {
@@ -209,6 +225,12 @@ async function runSession(ws: WebSocket, user: { id: number; username: string })
           stage: res.pet.stage,
         }
       }
+      if (name === 'go_to') {
+        const zone = ZONES.find((z) => z === args.place)
+        if (!zone) return { error: 'Unknown place.' }
+        send({ type: 'go', zone })
+        return { result: `Driving to the ${zone} now. The owner sees you go there.` }
+      }
       if (name === 'do_trick') {
         const trick = TRICKS.find((t) => t === args.trick) ?? 'dance'
         const p = await petForUser(user.id)
@@ -232,6 +254,8 @@ function forward(session: Session, msg: ClientMsg) {
     session.sendRealtimeInput({ video: { data: msg.data, mimeType: 'image/jpeg' } })
   } else if (msg.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
     session.sendRealtimeInput({ text: msg.text.trim().slice(0, 500) })
+  } else if (msg.type === 'event' && typeof msg.text === 'string' && msg.text.trim()) {
+    session.sendRealtimeInput({ text: `(World event, react in a few words only if it is interesting: ${msg.text.trim().slice(0, 200)})` })
   } else if (msg.type === 'mic_end') {
     session.sendRealtimeInput({ audioStreamEnd: true })
   }

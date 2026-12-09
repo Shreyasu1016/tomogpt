@@ -121,3 +121,12 @@ describe('parts and growth', () => {
     expect(sulky.line).toContain('barely look after it')
   })
 })
+
+describe('pickups', async () => {
+  const { applyPickup } = await import('./logic.ts')
+  it('each scrap kind boosts its own stat and caps at 100', () => {
+    expect(applyPickup({ belly: 50, battery: 50, mood: 50 }, 'bolt')).toEqual({ belly: 56, battery: 50, mood: 50 })
+    expect(applyPickup({ belly: 50, battery: 95, mood: 50 }, 'cell')).toEqual({ belly: 50, battery: 100, mood: 50 })
+    expect(applyPickup({ belly: 50, battery: 50, mood: 50 }, 'gear')).toEqual({ belly: 50, battery: 50, mood: 56 })
+  })
+})
